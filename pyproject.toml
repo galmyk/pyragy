@@ -1,0 +1,37 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "pyragy"
+version = "0.1.0"
+description = "Turkmen writing-system conversion (Latin/Cyrillic/Arabic) and cross-script fuzzy search."
+readme = "README.md"
+requires-python = ">=3.8"
+license = "GPL-3.0-or-later"
+license-files = ["LICENSE"]
+authors = [{ name = "pyragy contributors" }]
+keywords = ["turkmen", "transliteration", "cyrillic", "latin", "fuzzy-search", "nlp"]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Natural Language :: Turkmen",
+    "Topic :: Text Processing :: Linguistic",
+]
+dependencies = []
+
+[project.optional-dependencies]
+dev = ["pytest>=7"]
+
+[project.scripts]
+pyragy = "pyragy.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/galmyk/pyragy"
+Repository = "https://github.com/galmyk/pyragy"
+Issues = "https://github.com/galmyk/pyragy/issues"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

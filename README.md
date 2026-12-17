@@ -1,0 +1,196 @@
+# pyragy
+
+[![PyPI version][pypi-ver]][pypi]
+[![Python versions][pypi-py]][pypi]
+[![License: GPL v3][gpl-badge]][gpl]
+
+[pypi-ver]: https://img.shields.io/pypi/v/pyragy.svg
+[pypi-py]: https://img.shields.io/pypi/pyversions/pyragy.svg
+[gpl-badge]:
+  https://img.shields.io/badge/License-GPLv3-blue.svg
+[pypi]: https://pypi.org/project/pyragy/
+[gpl]: https://www.gnu.org/licenses/gpl-3.0
+
+**Turkmen writing-system conversion and cross-script fuzzy search.**
+
+Named after Magtymguly *Pyragy*, the 18th-century poet who shaped
+literary Turkmen. `pyragy` is a small, zero-dependency Python library
+for the practical problems Turkmen users hit because the language is
+written in several scripts across several countries:
+
+- **Transliterate** between the official Turkmenistan **Latin** and
+  **Cyrillic** alphabets — round-trip-clean for native orthography
+  (with the documented `ýe`/`е` ambiguity; see
+  [Accuracy & guarantees](#accuracy--guarantees)).
+- **Fuzzy search** that works *across scripts*: a Latin query finds
+  Cyrillic words, and common typos / dropped diacritics are forgiven.
+- An experimental, editable **Perso-Arabic** mapping for Turkmen
+  communities in Iran and Afghanistan.
+
+## Installation
+
+```bash
+pip install pyragy
+```
+
+Requires Python 3.8+ and has no runtime dependencies. To install the
+CLI and library in an isolated environment, use `pipx install pyragy`
+for the command line tool or `uv add pyragy` for a uv-managed project.
+
+## Why this is harder than `iconv`
+
+`iconv` does a fixed byte-for-byte transliteration and does it well —
+but it can't:
+
+- decide that Latin `ýa` is one Cyrillic letter (`я`) and `ý` alone is
+  another (`й`);
+- search a Cyrillic word list with a Latin query;
+- forgive a missing `ä`/`ö`/`ü` or a swapped pair of letters;
+- carry an **exception dictionary** for loanwords and historical
+  spellings.
+
+`pyragy` is built around those needs. The linguistic knowledge lives
+in plain, auditable tables (`src/pyragy/tables.py`) so a Turkmen
+speaker can correct a single line without reading the engine.
+
+## Library usage
+
+```python
+import pyragy
+
+pyragy.detect_script("Салам")          # "cyrl"
+pyragy.to_latin("Түркменистан")        # "Türkmenistan"
+pyragy.to_cyrillic("Aşgabat şäheri")   # "Ашгабат шәхери"
+pyragy.to_arabic("salam")              # "سالام"  (EXPERIMENTAL)
+pyragy.convert("Салам", target=pyragy.LATIN)  # "Salam"
+
+# Cross-script fuzzy search: Latin query, Cyrillic corpus.
+pyragy.search("ashgabat", ["Ашгабат", "Мары", "Балкан"])
+# -> [Match(candidate="Ашгабат", score=0.875, distance=1), ...]
+
+pyragy.fold("Şäher") == pyragy.fold("шәхер")   # True  ("saher")
+```
+
+Script codes follow ISO 15924 and are available as `pyragy.LATIN`
+(`"latn"`), `pyragy.CYRILLIC` (`"cyrl"`), `pyragy.ARABIC` (`"arab"`),
+and `pyragy.UNKNOWN` (`"unknown"`).
+
+### The transliteration engine
+
+`Transliterator` applies an ordered set of `(source, target)` rules
+with **longest-match** scanning and automatic **case restoration**
+(`Я → Ýa`, `ЯШЫЛ → ÝAŞYL`). It also takes a token-level **exception
+dictionary**:
+
+```python
+from pyragy import Transliterator
+from pyragy import tables
+
+t = Transliterator(
+    tables.CYRILLIC_TO_LATIN,
+    exceptions={"тонна": "tonna"},   # loanword override
+)
+```
+
+## Command line
+
+```bash
+pyragy convert --to latin "Түркменистан"          # Türkmenistan
+pyragy convert --from latin --to cyrillic "Salam" # Салам
+pyragy detect "Салам"                             # cyrl
+pyragy fold "Şäher"                               # saher
+printf 'Ашгабат\nМары\nБалкан\n' | pyragy search ashgabat
+# 0.875   1   Ашгабат
+```
+
+`--from` is auto-detected when omitted; `search` reads candidates from
+positional args or one-per-line on stdin. The same CLI can be invoked
+as `python -m pyragy` when the package is installed.
+
+## How fuzzy search works
+
+1. **Fold** the query and every candidate to a canonical key:
+   transliterate to Latin, lowercase, then strip Turkmen diacritics so
+   near-homophones collide (`ä→a`, `ö→o`, `ü→u`, `ç→c`, `ş→s`, `ž→z`,
+   `ň→n`, `ý→y`).
+2. Rank by **Damerau-Levenshtein** distance — classic edit distance
+   plus adjacent transpositions, which matches the two most common
+   Turkmen typing slips: a missing diacritic and a swapped neighbour.
+
+Because folding is script-independent, the corpus and the query never
+have to be in the same script.
+
+## Accuracy & guarantees
+
+- **Latin → Cyrillic → Latin** is loss-less for native Turkmen
+  orthography *except* `ýe`, which maps to Cyrillic `е` and returns as
+  `e` (`ýer → ер → er`). Cyrillic `е` already spells plain `e`, so the
+  reverse direction cannot be disambiguated by a static table.
+- **Cyrillic → Latin → Cyrillic** is loss-less *except* for letters
+  that exist only for Russian loanwords — `ц щ ъ ь э` — which
+  intentionally collapse. These points are flagged inline in
+  `tables.py`.
+- **Perso-Arabic is EXPERIMENTAL.** Turkmen Arabic omits/encodes
+  vowels in ways no static table fully captures, and several letters
+  (`ث س ص` ≈ `s`) collapse on the way back. The table is a *starting
+  point for native-speaker review*, not an authority. It is excluded
+  from the round-trip guarantees.
+
+## Project layout
+
+```
+src/pyragy/
+  _engine.py       longest-match, case-preserving rule engine +
+                   exceptions
+  tables.py        the alphabets and mappings — edit linguistics HERE
+  transliterate.py detect_script / to_latin / to_cyrillic /
+                   to_arabic / convert
+  normalize.py     fold(): canonical cross-script phonetic key
+  fuzzy.py         Damerau-Levenshtein, search(), best_match()
+  cli.py           the `pyragy` command
+  __main__.py      `python -m pyragy` entry point
+tests/              test suite (round-trips, case, fuzzy, CLI)
+```
+
+## Development
+
+Clone the repository and install the development extras:
+
+```bash
+pip install -e ".[dev]"
+pytest -q
+```
+
+## Roadmap
+
+The current engine is a deterministic rule + exception system — fast,
+explainable, and easy to correct. The natural next steps, roughly in
+order of effort vs. payoff:
+
+1. **Grow the exception dictionary** from real corpora (loanwords,
+   proper nouns). Highest accuracy-per-effort, no new machinery.
+2. **Weighted lexicon** for fuzzy search: bias ranking by word
+   frequency so common words win ties.
+3. **Finite-state transducer** backend (e.g. `pynini`/OpenFst) for the
+   genuinely ambiguous directions — Arabic vowel restoration and
+   dialect mapping — where a single best path beats per-character
+   rules.
+4. **Regional dialect normalization** (Turkmenistan / Iran /
+   Afghanistan / Iraq variants) as additional rule layers + lexicons.
+5. **AI-assisted correction** as an optional layer on top: use the
+   deterministic engine for the 95% it handles exactly, and fall back
+   to an LLM only for genuinely ambiguous spans (Arabic vowels, OCR'd
+   historical text). Keeping the deterministic core means the AI is a
+   *fallback*, not the source of truth — cheaper, auditable, and
+   offline-capable.
+
+## Contributing linguistic fixes
+
+Almost every correction is a one-line edit in `src/pyragy/tables.py`:
+the alphabet mappings and the exception dictionaries. No engine
+changes needed.
+
+## License
+
+GNU General Public License v3.0 or later (GPL-3.0-or-later). See
+[`LICENSE`](LICENSE) for the full license text.

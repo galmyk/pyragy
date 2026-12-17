@@ -1,0 +1,142 @@
+"""Command-line interface for pyragy.
+
+Examples::
+
+    pyragy convert --to latin "Салам, дүнйә"
+    pyragy convert --from latin --to cyrillic "Salam"
+    pyragy detect "Салам"
+    pyragy fold "Şäher"
+    echo "Aşgabat\\nMary\\nBalkan" | pyragy search ashgabat
+"""
+
+from __future__ import annotations
+
+import argparse
+import sys
+
+# Allow running this file directly (``python src/pyragy/cli.py``) and
+# through the installed entry point or ``python -m pyragy``.
+if __package__ in (None, ""):
+    from pathlib import Path
+
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+    __package__ = "pyragy"
+
+from . import __version__
+from .fuzzy import search as fuzzy_search
+from .normalize import fold
+from .transliterate import ARABIC, CYRILLIC, LATIN, ScriptCode, convert, detect_script
+
+# Accept friendly aliases for script names on the CLI.
+_SCRIPT_ALIASES: dict[str, ScriptCode] = {
+    "latin": LATIN, "latn": LATIN, "lat": LATIN,
+    "cyrillic": CYRILLIC, "cyrl": CYRILLIC, "cyr": CYRILLIC,
+    "arabic": ARABIC, "arab": ARABIC, "ar": ARABIC,
+}
+
+
+def _resolve_script(name: str | None) -> ScriptCode | None:
+    if name is None:
+        return None
+    key = name.lower()
+    if key not in _SCRIPT_ALIASES:
+        raise SystemExit(
+            f"unknown script: {name!r} (use latin/cyrillic/arabic)"
+        )
+    return _SCRIPT_ALIASES[key]
+
+
+def _read_text(values: list[str]) -> str:
+    """Use positional args if given, otherwise read stdin."""
+    if values:
+        return " ".join(values)
+    # Strip trailing newlines from piped input; print() adds one back.
+    return sys.stdin.read().rstrip("\r\n")
+
+
+def _cmd_convert(args: argparse.Namespace) -> int:
+    text = _read_text(args.text)
+    out = convert(
+        text,
+        source=_resolve_script(args.from_script),
+        target=_resolve_script(args.to_script) or LATIN,
+    )
+    print(out)
+    return 0
+
+
+def _cmd_detect(args: argparse.Namespace) -> int:
+    print(detect_script(_read_text(args.text)))
+    return 0
+
+
+def _cmd_fold(args: argparse.Namespace) -> int:
+    print(fold(_read_text(args.text)))
+    return 0
+
+
+def _cmd_search(args: argparse.Namespace) -> int:
+    if args.candidates:
+        candidates = args.candidates
+    else:
+        candidates = [line.strip() for line in sys.stdin if line.strip()]
+    hits = fuzzy_search(
+        args.query,
+        candidates,
+        limit=args.limit,
+        max_distance=args.max_distance,
+        min_score=args.min_score,
+    )
+    for hit in hits:
+        print(f"{hit.score:.3f}\t{hit.distance}\t{hit.candidate}")
+    return 0 if hits else 1
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        prog="pyragy",
+        description="Turkmen writing-system conversion and fuzzy search.",
+    )
+    parser.add_argument(
+        "--version", action="version", version=f"pyragy {__version__}"
+    )
+    sub = parser.add_subparsers(dest="command", required=True)
+
+    p_conv = sub.add_parser("convert", help="transliterate between scripts")
+    p_conv.add_argument("--from", dest="from_script", metavar="SCRIPT",
+                        help="source script (auto-detected if omitted)")
+    p_conv.add_argument(
+        "--to", dest="to_script", metavar="SCRIPT", default="latin",
+        help="target script (default: latin)",
+    )
+    p_conv.add_argument("text", nargs="*", help="text (or read from stdin)")
+    p_conv.set_defaults(func=_cmd_convert)
+
+    p_det = sub.add_parser("detect", help="detect the script of some text")
+    p_det.add_argument("text", nargs="*")
+    p_det.set_defaults(func=_cmd_detect)
+
+    p_fold = sub.add_parser("fold", help="show the canonical fuzzy-search key")
+    p_fold.add_argument("text", nargs="*")
+    p_fold.set_defaults(func=_cmd_fold)
+
+    p_search = sub.add_parser("search", help="cross-script fuzzy search")
+    p_search.add_argument("query")
+    p_search.add_argument("candidates", nargs="*",
+                          help="candidates (or one per line on stdin)")
+    p_search.add_argument("--limit", type=int, default=10)
+    p_search.add_argument("--max-distance", type=int, default=None)
+    p_search.add_argument("--min-score", type=float, default=0.0)
+    p_search.set_defaults(func=_cmd_search)
+
+    return parser
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = build_parser()
+    args = parser.parse_args(argv)
+    return args.func(args)
+
+
+if __name__ == "__main__":  # pragma: no cover
+    raise SystemExit(main())
