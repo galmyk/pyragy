@@ -1,11 +1,17 @@
 # pyragy
 
+[![Tests][tests-badge]][tests]
 [![PyPI version][pypi-ver]][pypi]
 [![Python versions][pypi-py]][pypi]
+[![Zero dependencies][zero-deps-badge]][pyproject]
 [![License: GPL v3][gpl-badge]][gpl]
 
+[tests-badge]: https://github.com/galmyk/pyragy/actions/workflows/tests.yml/badge.svg
+[tests]: https://github.com/galmyk/pyragy/actions/workflows/tests.yml
 [pypi-ver]: https://img.shields.io/pypi/v/pyragy.svg
 [pypi-py]: https://img.shields.io/pypi/pyversions/pyragy.svg
+[zero-deps-badge]: https://img.shields.io/badge/dependencies-0-brightgreen
+[pyproject]: https://github.com/galmyk/pyragy/blob/main/pyproject.toml
 [gpl-badge]:
   https://img.shields.io/badge/License-GPLv3-blue.svg
 [pypi]: https://pypi.org/project/pyragy/
