@@ -14,7 +14,6 @@ authors = [{ name = "pyragy contributors" }]
 keywords = ["turkmen", "transliteration", "cyrillic", "latin", "fuzzy-search", "nlp"]
 classifiers = [
     "Programming Language :: Python :: 3",
-    "Natural Language :: Turkmen",
     "Topic :: Text Processing :: Linguistic",
 ]
 dependencies = []
