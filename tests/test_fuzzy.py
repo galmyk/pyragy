@@ -11,7 +11,7 @@ from pyragy.fuzzy import (
     search,
     similarity,
 )
-from pyragy.normalize import fold
+from pyragy.normalize import FOLD_CACHE_SIZE, fold
 
 
 def test_damerau_levenshtein() -> None:
@@ -80,7 +80,7 @@ def test_fold_uses_bounded_lru_cache() -> None:
     assert pyragy.fold("Şäher") == "saher"
     info = fold.cache_info()
     assert (info.hits, info.misses) == (1, 1)
-    assert info.maxsize is not None and info.maxsize > 0
+    assert info.maxsize == FOLD_CACHE_SIZE
 
 
 def test_fold_collapses_diacritics_and_scripts() -> None:

@@ -32,12 +32,16 @@ _FOLD = {
 }
 
 
-@lru_cache(maxsize=4096)
+FOLD_CACHE_SIZE = 4096
+
+
+@lru_cache(maxsize=FOLD_CACHE_SIZE)
 def fold(text: str) -> str:
     """Return a lowercase, diacritic-free, cross-script search key.
 
-    Results use a bounded LRU cache; ``cache_info()`` and
-    ``cache_clear()`` are available on this function.
+    Results use a bounded LRU cache (``FOLD_CACHE_SIZE`` entries);
+    ``cache_info()`` and ``cache_clear()`` are available on this
+    function.
     """
     # Convert every non-Latin character, not just the dominant script,
     # so mixed-script input folds consistently.  Both transliterators
