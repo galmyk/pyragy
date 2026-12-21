@@ -16,9 +16,9 @@ from __future__ import annotations
 
 import re
 import unicodedata
-from typing import Iterable, Mapping, Tuple
+from collections.abc import Iterable, Mapping
 
-Rule = Tuple[str, str]
+Rule = tuple[str, str]
 
 
 def _apply_case(src_seg: str, dst: str, *, all_caps_word: bool = False) -> str:

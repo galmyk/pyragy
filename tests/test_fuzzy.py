@@ -10,9 +10,9 @@ from pyragy.normalize import fold
 def test_damerau_levenshtein():
     assert damerau_levenshtein("", "") == 0
     assert damerau_levenshtein("abc", "abc") == 0
-    assert damerau_levenshtein("abc", "abd") == 1       # substitution
-    assert damerau_levenshtein("ab", "ba") == 1         # transposition
-    assert damerau_levenshtein("abc", "ab") == 1        # deletion
+    assert damerau_levenshtein("abc", "abd") == 1  # substitution
+    assert damerau_levenshtein("ab", "ba") == 1  # transposition
+    assert damerau_levenshtein("abc", "ab") == 1  # deletion
     assert damerau_levenshtein("kitten", "sitting") == 3
     # Swapping arguments must not change the distance.
     assert damerau_levenshtein("ab", "abc") == 1

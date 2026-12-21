@@ -11,7 +11,7 @@ Public entry points::
 
 from __future__ import annotations
 
-from typing import Literal
+from typing import Literal, cast
 
 from . import tables
 from ._engine import Transliterator
@@ -87,17 +87,17 @@ def detect_script(text: str) -> ScriptCode:
 
 
 # --- Conversion -------------------------------------------------------
-def convert(text: str, *,
-            source: ScriptCode | None = None,
-            target: ScriptCode = LATIN) -> str:
+def convert(
+    text: str, *, source: ScriptCode | None = None, target: ScriptCode = LATIN
+) -> str:
     """Convert ``text`` from ``source`` script to ``target`` script.
 
     ``source`` is auto-detected when omitted.
     Pairs without a direct table are routed through
     Latin (e.g. Cyrillic -> Arabic = Cyrillic -> Latin -> Arabic).
     """
-    src = (source or detect_script(text)).lower()
-    tgt = target.lower()
+    src = cast(ScriptCode, (source or detect_script(text)).lower())
+    tgt = cast(ScriptCode, target.lower())
     if src in (tgt, UNKNOWN):
         return text
 

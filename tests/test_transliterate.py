@@ -69,8 +69,21 @@ def test_latin_to_cyrillic_iotation():
 
 def test_latin_cyrillic_roundtrip_is_lossless():
     # Native Turkmen Latin must survive a round trip through Cyrillic.
-    words = ["salam", "dünýä", "aşgabat", "türkmen", "ýaşyl", "söýgi",
-             "çaga", "žiraf", "ňil", "ata", "ene", "kitap", "ýyl"]
+    words = [
+        "salam",
+        "dünýä",
+        "aşgabat",
+        "türkmen",
+        "ýaşyl",
+        "söýgi",
+        "çaga",
+        "žiraf",
+        "ňil",
+        "ata",
+        "ene",
+        "kitap",
+        "ýyl",
+    ]
     for w in words:
         cyr = pyragy.to_cyrillic(w)
         back = pyragy.to_latin(cyr)
@@ -87,8 +100,8 @@ def test_known_lossy_ye_roundtrip():
 def test_case_preservation():
     assert pyragy.to_latin("САЛАМ") == "SALAM"
     assert pyragy.to_latin("Салам") == "Salam"
-    assert pyragy.to_cyrillic("Ýaşyl") == "Яшыл"   # title-cased digraph
-    assert pyragy.to_cyrillic("ÝAŞYL") == "ЯШЫЛ"   # all-caps digraph
+    assert pyragy.to_cyrillic("Ýaşyl") == "Яшыл"  # title-cased digraph
+    assert pyragy.to_cyrillic("ÝAŞYL") == "ЯШЫЛ"  # all-caps digraph
 
 
 def test_case_preservation_for_iotated_letters():
@@ -106,11 +119,12 @@ def test_lossy_letters_documented():
 
 def test_exception_dictionary():
     from pyragy._engine import Transliterator
+
     # Exception values are canonical; source case is re-applied.
     t = Transliterator([("a", "X")], exceptions={"abc": "keep"}, name="t")
     assert t.convert("abc a") == "keep X"
-    assert t.convert("Abc") == "Keep"   # title-cased
-    assert t.convert("ABC") == "KEEP"   # all-caps
+    assert t.convert("Abc") == "Keep"  # title-cased
+    assert t.convert("ABC") == "KEEP"  # all-caps
 
 
 def test_arabic_is_experimental_but_runs():
@@ -130,15 +144,14 @@ def test_convert_accepts_uppercase_script_names():
     upper_latn = cast(ScriptCode, "LATN")
     upper_cyrl = cast(ScriptCode, "CYRL")
     assert pyragy.convert("Салам", target=upper_latn) == "Salam"
-    assert pyragy.convert(
-        "Salam", source=upper_latn, target=upper_cyrl
-    ) == "Салам"
+    assert (
+        pyragy.convert("Salam", source=upper_latn, target=upper_cyrl)
+        == "Салам"
+    )
 
 
 def test_convert_same_script_is_noop():
-    assert pyragy.convert(
-        "Салам", source=CYRILLIC, target=CYRILLIC
-    ) == "Салам"
+    assert pyragy.convert("Салам", source=CYRILLIC, target=CYRILLIC) == "Салам"
     assert pyragy.convert("123 !!!") == "123 !!!"
 
 
@@ -152,6 +165,4 @@ def test_convert_normalizes_decomposed_input():
 
 def test_convert_rejects_unknown_target():
     with pytest.raises(ValueError):
-        pyragy.convert(
-            "Salam", target=cast(ScriptCode, "bogus")
-        )
+        pyragy.convert("Salam", target=cast(ScriptCode, "bogus"))

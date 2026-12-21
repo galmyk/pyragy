@@ -56,11 +56,15 @@ def test_cli_runs_as_script_and_module():
     cli = Path(__file__).resolve().parents[1] / "src" / "pyragy" / "cli.py"
     direct = subprocess.run(
         [sys.executable, str(cli), "detect", "Салам"],
-        capture_output=True, text=True, check=True,
+        capture_output=True,
+        text=True,
+        check=True,
     )
     assert direct.stdout == "cyrl\n"
     module = subprocess.run(
         [sys.executable, "-m", "pyragy", "detect", "Салам"],
-        capture_output=True, text=True, check=True,
+        capture_output=True,
+        text=True,
+        check=True,
     )
     assert module.stdout == "cyrl\n"

@@ -15,8 +15,8 @@ missing diacritic.
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 from dataclasses import dataclass
-from typing import Iterable
 
 from .normalize import fold
 
@@ -25,7 +25,7 @@ def damerau_levenshtein(a: str, b: str) -> int:
     """Optimal string alignment distance with transpositions."""
     if a == b:
         return 0
-    # Keep the row dimension as small as possible: memory is O(min(la, lb)).
+    # Keep the row dimension small: memory is O(min(la, lb)).
     if len(a) < len(b):
         a, b = b, a
     la, lb = len(a), len(b)
@@ -36,9 +36,9 @@ def damerau_levenshtein(a: str, b: str) -> int:
         for j in range(1, lb + 1):
             cost = 0 if a[i - 1] == b[j - 1] else 1
             cur[j] = min(
-                prev[j] + 1,            # deletion
-                cur[j - 1] + 1,         # insertion
-                prev[j - 1] + cost,     # substitution
+                prev[j] + 1,  # deletion
+                cur[j - 1] + 1,  # insertion
+                prev[j - 1] + cost,  # substitution
             )
             if (
                 prev_prev is not None

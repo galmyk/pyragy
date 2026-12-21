@@ -60,14 +60,14 @@ CYRILLIC_TO_LATIN = [
     ("ү", "ü"),
     ("ф", "f"),
     ("х", "h"),
-    ("ц", "s"),    # lossy: loanword-only, often "ts"; collapses with с
+    ("ц", "s"),  # lossy: loanword-only, often "ts"; collapses with с
     ("ч", "ç"),
     ("ш", "ş"),
-    ("щ", "şç"),   # lossy: loanword-only
-    ("ъ", ""),     # hard sign — dropped
+    ("щ", "şç"),  # lossy: loanword-only
+    ("ъ", ""),  # hard sign — dropped
     ("ы", "y"),
-    ("ь", ""),     # soft sign — dropped
-    ("э", "e"),    # lossy: collapses with е
+    ("ь", ""),  # soft sign — dropped
+    ("э", "e"),  # lossy: collapses with е
     ("ә", "ä"),
     ("ю", "ýu"),
     ("я", "ýa"),
@@ -82,7 +82,7 @@ LATIN_TO_CYRILLIC = [
     ("ýa", "я"),
     ("ýo", "ё"),
     ("ýu", "ю"),
-    ("ýe", "е"),   # the iotated /ye/ sound
+    ("ýe", "е"),  # the iotated /ye/ sound
     ("ý", "й"),
     ("a", "а"),
     ("ä", "ә"),
@@ -206,10 +206,10 @@ ARABIC_TO_LATIN = [
 # (loanwords, frozen historical spellings).  Keyed by lowercased
 # source token.
 # Extend freely — this is exactly where domain knowledge lives.
-CYRILLIC_TO_LATIN_EXCEPTIONS = {
+CYRILLIC_TO_LATIN_EXCEPTIONS: dict[str, str] = {
     # e.g. "тонна": "tonna",  # add real cases as they are confirmed
 }
 
-LATIN_TO_CYRILLIC_EXCEPTIONS = {
+LATIN_TO_CYRILLIC_EXCEPTIONS: dict[str, str] = {
     # e.g. "tonna": "тонна",
 }
