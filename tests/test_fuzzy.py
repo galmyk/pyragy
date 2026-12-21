@@ -3,7 +3,13 @@ import unicodedata
 import pytest
 
 import pyragy
-from pyragy.fuzzy import best_match, damerau_levenshtein, search, similarity
+from pyragy.fuzzy import (
+    _damerau_levenshtein_within,
+    best_match,
+    damerau_levenshtein,
+    search,
+    similarity,
+)
 from pyragy.normalize import fold
 
 
@@ -17,6 +23,36 @@ def test_damerau_levenshtein():
     # Swapping arguments must not change the distance.
     assert damerau_levenshtein("ab", "abc") == 1
     assert damerau_levenshtein("a" * 40, "a" * 38 + "bc") == 2
+
+
+def test_bounded_damerau_levenshtein_matches_full_distance():
+    pairs = [
+        ("", ""),
+        ("abc", "abc"),
+        ("abc", "abd"),
+        ("ab", "ba"),
+        ("abc", "ab"),
+        ("kitten", "sitting"),
+        ("new york", "Nýu-Ýork"),
+        ("a" * 12, "a" * 10 + "bc"),
+    ]
+    for a, b in pairs:
+        exact = damerau_levenshtein(a, b)
+        for limit in range(max(len(a), len(b)) + 2):
+            got = _damerau_levenshtein_within(a, b, limit)
+            assert got == (exact if exact <= limit else None)
+
+
+def test_bounded_damerau_levenshtein_handles_negative_limit():
+    assert _damerau_levenshtein_within("a", "a", -1) is None
+
+
+def test_search_max_distance_matches_full_and_filters():
+    cands = ["Aşgabat", "Aşgabad", "Mary", "Mari", "Balkan"]
+    full = search("ashgabat", cands, limit=None)
+    expected = [m for m in full if m.distance <= 2]
+    assert search("ashgabat", cands, limit=None, max_distance=2) == expected
+    assert search("a", ["a", "b"], max_distance=0) == [search("a", ["a"])[0]]
 
 
 def test_similarity_bounds():
