@@ -27,8 +27,10 @@ def _damerau_levenshtein_within(
 ) -> int | None:
     """Return the OSA distance if it is <= max_distance, else None.
 
-    Uses a banded DP and stops as soon as a row's minimum exceeds
-    max_distance, avoiding the full O(len(a) * len(b)) table.
+    Also backs full :func:`damerau_levenshtein` when max_distance is at
+    least the maximum input length. Uses a banded DP and stops as soon
+    as a row's minimum exceeds max_distance, avoiding the full
+    O(len(a) * len(b)) table.
     """
     if max_distance < 0:
         return None
@@ -77,6 +79,7 @@ def _damerau_levenshtein_within(
 
 def damerau_levenshtein(a: str, b: str) -> int:
     """Optimal string alignment distance with transpositions."""
+    # Full distance is the bounded computation with an unlimited band.
     result = _damerau_levenshtein_within(a, b, max(len(a), len(b)))
     assert result is not None
     return result

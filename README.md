@@ -91,6 +91,12 @@ True
 >>> index.best_match("ashgabat").candidate
 'Ашгабат'
 
+>>> weighted = pyragy.SearchIndex(
+...     ["asgabat", "aşgabat"], weights={"aşgabat": 10}
+... )
+>>> weighted.search("ashgabat")[0].candidate
+'aşgabat'
+
 ```
 
 Script codes follow ISO 15924 and are available as `pyragy.LATIN`
