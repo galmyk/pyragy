@@ -54,19 +54,4 @@ jobs:
         run: uv run --no-sync pytest --cov --cov-report=term-missing
 
   build:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: astral-sh/setup-uv@v6
-        with:
-          enable-cache: true
-
-      - name: Install Python
-        run: uv python install 3.11
-
-      - name: Build sdist and wheel
-        run: uv build --python 3.11
-
-      - name: Check package metadata
-        run: uvx --python 3.11 twine check dist/*
+    uses: ./.github/workflows/build.yml

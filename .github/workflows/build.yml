@@ -1,0 +1,47 @@
+name: Build package
+
+on:
+  workflow_call:
+    inputs:
+      verify_tag:
+        description: Verify the pushed tag matches the package version
+        type: boolean
+        default: false
+      upload_artifact:
+        description: Upload the built distributions as an artifact
+        type: boolean
+        default: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+
+      - name: Install Python
+        run: uv python install 3.11
+
+      - name: Verify tag matches package version
+        if: inputs.verify_tag
+        run: |
+          version=$(uv run --no-project --python 3.11 python -c "import pathlib, tomllib; print(tomllib.loads(pathlib.Path('pyproject.toml').read_text())['project']['version'])")
+          if [ "v$version" != "$GITHUB_REF_NAME" ]; then
+            echo "Tag $GITHUB_REF_NAME does not match package version v$version" >&2
+            exit 1
+          fi
+
+      - name: Build sdist and wheel
+        run: uv build --python 3.11
+
+      - name: Check package metadata
+        run: uvx --python 3.11 twine check dist/*
+
+      - uses: actions/upload-artifact@v4
+        if: inputs.upload_artifact
+        with:
+          name: dist
+          path: dist/
