@@ -12,14 +12,14 @@ Examples::
 from __future__ import annotations
 
 import argparse
+import json
 import math
 import sys
+from pathlib import Path
 
 # Allow running this file directly (``python src/pyragy/cli.py``) and
 # through the installed entry point or ``python -m pyragy``.
 if __package__ in (None, ""):
-    from pathlib import Path
-
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
     __package__ = "pyragy"
 
@@ -84,39 +84,86 @@ def _score(value: str) -> float:
     return score
 
 
-def _read_text(values: list[str]) -> str:
-    """Use positional args if given, otherwise read stdin."""
+def _input_file(value: str) -> str:
+    try:
+        return Path(value).read_text(encoding="utf-8")
+    except OSError as exc:
+        raise argparse.ArgumentTypeError(
+            f"can't open {value!r}: {exc.strerror}"
+        ) from None
+
+
+def _read_text(
+    values: list[str],
+    file_text: str | None = None,
+    *,
+    strip_newlines: bool = True,
+) -> str:
+    """Use positional args if given, otherwise a file or stdin."""
     if values:
         return " ".join(values)
-    # Strip trailing newlines from piped input; print() adds one back.
-    return sys.stdin.read().rstrip("\r\n")
+    text = file_text if file_text is not None else sys.stdin.read()
+    if strip_newlines:
+        # Strip trailing newlines from piped input; print() adds one back.
+        return text.rstrip("\r\n")
+    return text
+
+
+def _emit(payload: object) -> None:
+    print(json.dumps(payload, ensure_ascii=False))
 
 
 def _cmd_convert(args: argparse.Namespace) -> int:
-    text = _read_text(args.text)
-    out = convert(
-        text,
-        source=_resolve_script(args.from_script),
-        target=_resolve_script(args.to_script) or LATIN,
-    )
-    print(out)
+    source = _resolve_script(args.from_script)
+    target = _resolve_script(args.to_script) or LATIN
+    if args.lines:
+        raw = _read_text(args.text, args.file, strip_newlines=False)
+        output = [
+            convert(line, source=source, target=target)
+            for line in raw.splitlines()
+        ]
+        if args.json:
+            _emit({"lines": output})
+        else:
+            for line in output:
+                print(line)
+        return 0
+    text = _read_text(args.text, args.file)
+    out = convert(text, source=source, target=target)
+    if args.json:
+        _emit({"text": out})
+    else:
+        print(out)
     return 0
 
 
 def _cmd_detect(args: argparse.Namespace) -> int:
-    print(detect_script(_read_text(args.text)))
+    script = detect_script(_read_text(args.text, args.file))
+    if args.json:
+        _emit({"script": script})
+    else:
+        print(script)
     return 0
 
 
 def _cmd_fold(args: argparse.Namespace) -> int:
-    print(fold(_read_text(args.text)))
+    folded = fold(_read_text(args.text, args.file))
+    if args.json:
+        _emit({"folded": folded})
+    else:
+        print(folded)
     return 0
 
 
 def _cmd_search(args: argparse.Namespace) -> int:
-    candidates = args.candidates or [
-        line.strip() for line in sys.stdin if line.strip()
-    ]
+    if args.file is not None:
+        candidates = [
+            line.strip() for line in args.file.splitlines() if line.strip()
+        ]
+    elif args.candidates:
+        candidates = args.candidates
+    else:
+        candidates = [line.strip() for line in sys.stdin if line.strip()]
     hits = fuzzy_search(
         args.query,
         candidates,
@@ -124,9 +171,31 @@ def _cmd_search(args: argparse.Namespace) -> int:
         max_distance=args.max_distance,
         min_score=args.min_score,
     )
-    for hit in hits:
-        print(f"{hit.score:.3f}\t{hit.distance}\t{hit.candidate}")
+    if args.json:
+        _emit(
+            [
+                {
+                    "candidate": hit.candidate,
+                    "score": hit.score,
+                    "distance": hit.distance,
+                }
+                for hit in hits
+            ]
+        )
+    else:
+        for hit in hits:
+            print(f"{hit.score:.3f}\t{hit.distance}\t{hit.candidate}")
     return 0 if hits else 1
+
+
+def _add_input_options(parser: argparse.ArgumentParser) -> None:
+    parser.add_argument(
+        "--file",
+        type=_input_file,
+        metavar="PATH",
+        help="read input from a file instead of text or stdin",
+    )
+    parser.add_argument("--json", action="store_true", help="output JSON")
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -153,14 +222,22 @@ def build_parser() -> argparse.ArgumentParser:
         default="latin",
         help="target script (default: latin)",
     )
+    p_conv.add_argument(
+        "--lines",
+        action="store_true",
+        help="process input one line at a time",
+    )
+    _add_input_options(p_conv)
     p_conv.add_argument("text", nargs="*", help="text (or read from stdin)")
     p_conv.set_defaults(func=_cmd_convert)
 
     p_det = sub.add_parser("detect", help="detect the script of some text")
+    _add_input_options(p_det)
     p_det.add_argument("text", nargs="*")
     p_det.set_defaults(func=_cmd_detect)
 
     p_fold = sub.add_parser("fold", help="show the canonical fuzzy-search key")
+    _add_input_options(p_fold)
     p_fold.add_argument("text", nargs="*")
     p_fold.set_defaults(func=_cmd_fold)
 
@@ -169,6 +246,13 @@ def build_parser() -> argparse.ArgumentParser:
     p_search.add_argument(
         "candidates", nargs="*", help="candidates (or one per line on stdin)"
     )
+    p_search.add_argument(
+        "--file",
+        type=_input_file,
+        metavar="PATH",
+        help="read candidates one per line from a file",
+    )
+    p_search.add_argument("--json", action="store_true", help="output JSON")
     p_search.add_argument("--limit", type=_non_negative_int, default=10)
     p_search.add_argument(
         "--max-distance", type=_non_negative_int, default=None
@@ -189,6 +273,14 @@ def build_parser() -> argparse.ArgumentParser:
 def main(argv: list[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
+    if getattr(args, "file", None) is not None:
+        values = (
+            args.candidates
+            if args.command == "search"
+            else getattr(args, "text", None)
+        )
+        if values:
+            parser.error("--file cannot be combined with positional input")
     result: int = args.func(args)
     return result
 

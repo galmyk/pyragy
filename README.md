@@ -116,12 +116,16 @@ pyragy detect "Салам"                             # cyrl
 pyragy fold "Şäher"                               # saher
 printf 'Ашгабат\nМары\nБалкан\n' | pyragy search ashgabat
 # 0.875   1   Ашгабат
+pyragy convert --to latin --file names.txt --lines  # one result per line
+pyragy search ashgabat Ашгабат Мары --json
 ```
 
 `--from` is auto-detected when omitted; `search` reads candidates from
-positional args or one-per-line on stdin. `search` accepts `--threshold`
-as an alias for `--min-score`. The same CLI can be invoked as
-`python -m pyragy` when the package is installed.
+positional args, `--file`, or one-per-line on stdin. `convert`,
+`detect`, `fold`, and `search` accept `--file` and `--json`; `convert`
+also accepts `--lines` for line-oriented batch conversion. `search`
+accepts `--threshold` as an alias for `--min-score`. The same CLI can
+be invoked as `python -m pyragy` when the package is installed.
 
 ## How fuzzy search works
 
