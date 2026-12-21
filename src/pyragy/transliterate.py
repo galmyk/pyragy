@@ -159,15 +159,19 @@ def detect_script(text: str) -> ScriptCode:
 
 
 # --- Conversion -------------------------------------------------------
-_KNOWN_SCRIPTS = (LATIN, CYRILLIC, ARABIC, UNKNOWN)
+_SOURCE_SCRIPTS = (LATIN, CYRILLIC, ARABIC, UNKNOWN)
+_TARGET_SCRIPTS = (LATIN, CYRILLIC, ARABIC)
 
 
-def _validate_script(name: str, parameter: str) -> ScriptCode:
+def _validate_script(
+    name: str, parameter: str, allowed: tuple[ScriptCode, ...]
+) -> ScriptCode:
     normalized = name.lower()
-    if normalized not in _KNOWN_SCRIPTS:
+    if normalized not in allowed:
+        expected = ", ".join(allowed)
         raise ValueError(
             f"invalid {parameter} script: {name!r} "
-            "(expected latn, cyrl, arab, or unknown)"
+            f"(expected one of: {expected})"
         )
     return normalized
 
@@ -184,11 +188,11 @@ def convert(
     ``unknown`` target.
     """
     src = _validate_script(
-        source if source is not None else detect_script(text), "source"
+        source if source is not None else detect_script(text),
+        "source",
+        _SOURCE_SCRIPTS,
     )
-    tgt = _validate_script(target, "target")
-    if tgt == UNKNOWN:
-        raise ValueError("target script cannot be 'unknown'")
+    tgt = _validate_script(target, "target", _TARGET_SCRIPTS)
     if src in (tgt, UNKNOWN):
         return text
     if src == ARABIC:

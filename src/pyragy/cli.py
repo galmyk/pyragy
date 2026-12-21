@@ -202,12 +202,16 @@ def _cmd_search(args: argparse.Namespace) -> int:
     return 0 if hits else 1
 
 
-def _add_input_options(parser: argparse.ArgumentParser) -> None:
+def _add_input_options(
+    parser: argparse.ArgumentParser,
+    *,
+    file_help: str = "read input from a file instead of text or stdin",
+) -> None:
     parser.add_argument(
         "--file",
         type=Path,
         metavar="PATH",
-        help="read input from a file instead of text or stdin",
+        help=file_help,
     )
     parser.add_argument("--json", action="store_true", help="output JSON")
 
@@ -264,13 +268,10 @@ def build_parser() -> argparse.ArgumentParser:
     p_search.add_argument(
         "candidates", nargs="*", help="candidates (or one per line on stdin)"
     )
-    p_search.add_argument(
-        "--file",
-        type=Path,
-        metavar="PATH",
-        help="read candidates one per line from a file",
+    _add_input_options(
+        p_search,
+        file_help="read candidates one per line from a file",
     )
-    p_search.add_argument("--json", action="store_true", help="output JSON")
     p_search.add_argument(
         "--limit",
         type=_non_negative_int,
