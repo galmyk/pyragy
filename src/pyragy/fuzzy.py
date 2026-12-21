@@ -16,36 +16,40 @@ missing diacritic.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Iterable, Sequence
+from typing import Iterable
 
 from .normalize import fold
 
 
 def damerau_levenshtein(a: str, b: str) -> int:
     """Optimal string alignment distance with transpositions."""
+    if a == b:
+        return 0
+    # Keep the row dimension as small as possible: memory is O(min(la, lb)).
+    if len(a) < len(b):
+        a, b = b, a
     la, lb = len(a), len(b)
-    d = [[0] * (lb + 1) for _ in range(la + 1)]
-    for i in range(la + 1):
-        d[i][0] = i
-    for j in range(lb + 1):
-        d[0][j] = j
+    prev_prev: list[int] | None = None
+    prev = list(range(lb + 1))
     for i in range(1, la + 1):
+        cur = [i] + [0] * lb
         for j in range(1, lb + 1):
             cost = 0 if a[i - 1] == b[j - 1] else 1
-            d[i][j] = min(
-                d[i - 1][j] + 1,        # deletion
-                d[i][j - 1] + 1,        # insertion
-                d[i - 1][j - 1] + cost,  # substitution
+            cur[j] = min(
+                prev[j] + 1,            # deletion
+                cur[j - 1] + 1,         # insertion
+                prev[j - 1] + cost,     # substitution
             )
             if (
-                i > 1
+                prev_prev is not None
                 and j > 1
                 and a[i - 1] == b[j - 2]
                 and a[i - 2] == b[j - 1]
             ):
                 # transposition
-                d[i][j] = min(d[i][j], d[i - 2][j - 2] + 1)
-    return d[la][lb]
+                cur[j] = min(cur[j], prev_prev[j - 2] + 1)
+        prev_prev, prev = prev, cur
+    return prev[lb]
 
 
 def similarity(a: str, b: str) -> float:
@@ -102,7 +106,7 @@ def search(
     return results
 
 
-def best_match(query: str, candidates: Sequence[str]) -> Match | None:
+def best_match(query: str, candidates: Iterable[str]) -> Match | None:
     """Return the closest candidate, or ``None`` if there are none."""
     hits = search(query, candidates, limit=1)
     return hits[0] if hits else None
