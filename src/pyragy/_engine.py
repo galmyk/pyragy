@@ -96,7 +96,7 @@ class Transliterator:
         self._map: dict[str, str] = {}
         self._maxlen = 1
         for src, dst in rules:
-            key = src.lower()
+            key = unicodedata.normalize("NFC", src).lower()
             if key in self._map:  # first registration wins
                 continue
             self._map[key] = dst

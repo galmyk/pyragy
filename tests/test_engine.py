@@ -38,6 +38,31 @@ def test_phrase_exceptions_normalize_whitespace_and_unicode():
     assert t.convert("TÜRKMEN\nBAŞY") == "TÜRKMENBAŞY"
 
 
+def test_nfc_normalizes_exception_keys_and_input():
+    composed = "й"
+    decomposed = unicodedata.normalize("NFD", composed)
+    assert decomposed != composed
+
+    from_decomposed_key = Transliterator(
+        [],
+        exceptions={decomposed: "ý"},
+    )
+    assert from_decomposed_key.convert(composed) == "ý"
+
+    from_composed_key = Transliterator(
+        [],
+        exceptions={composed: "ý"},
+    )
+    assert from_composed_key.convert(decomposed) == "ý"
+
+
+def test_nfc_normalizes_rule_sources_and_input():
+    composed = "й"
+    decomposed = unicodedata.normalize("NFD", composed)
+    t = Transliterator([(decomposed, "ý")])
+    assert t.convert(composed) == "ý"
+
+
 def test_phrase_exceptions_combine_with_rules_and_ignore_empty_keys():
     t = Transliterator(
         [("a", "X")],
