@@ -1,4 +1,5 @@
 import unicodedata
+from importlib.metadata import version
 from typing import cast, get_args
 
 import pytest
@@ -6,6 +7,10 @@ import pytest
 import pyragy
 from pyragy import tables
 from pyragy.transliterate import ARABIC, CYRILLIC, LATIN, UNKNOWN, ScriptCode
+
+
+def test_version_comes_from_package_metadata():
+    assert pyragy.__version__ == version("pyragy")
 
 
 def test_alphabet_inventories_match_mapping_tables():

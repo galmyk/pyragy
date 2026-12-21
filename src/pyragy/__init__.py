@@ -17,6 +17,8 @@ Quick start::
 
 from __future__ import annotations
 
+from importlib.metadata import PackageNotFoundError, version
+
 from ._engine import Transliterator
 from .fuzzy import Match, best_match, damerau_levenshtein, search, similarity
 from .normalize import fold
@@ -33,7 +35,10 @@ from .transliterate import (
     to_latin,
 )
 
-__version__ = "0.2.0"
+try:
+    __version__ = version("pyragy")
+except PackageNotFoundError:  # pragma: no cover - uninstalled source tree
+    __version__ = "0.0.0+unknown"
 
 __all__ = [
     "ARABIC",

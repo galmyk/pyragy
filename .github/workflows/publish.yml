@@ -22,7 +22,7 @@ jobs:
 
       - name: Verify tag matches package version
         run: |
-          version=$(uv run --no-project --python 3.11 python -c "import pathlib, re; print(re.search(r'__version__ = \"([^\"]+)\"', pathlib.Path('src/pyragy/__init__.py').read_text()).group(1))")
+          version=$(uv run --no-project --python 3.11 python -c "import pathlib, tomllib; print(tomllib.loads(pathlib.Path('pyproject.toml').read_text())['project']['version'])")
           if [ "v$version" != "$GITHUB_REF_NAME" ]; then
             echo "Tag $GITHUB_REF_NAME does not match package version v$version" >&2
             exit 1

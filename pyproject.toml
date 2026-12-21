@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "pyragy"
-dynamic = ["version"]
+version = "0.2.0"
 description = "Turkmen writing-system conversion (Latin/Cyrillic/Arabic) and cross-script fuzzy search."
 readme = "README.md"
 requires-python = ">=3.11"
@@ -52,9 +52,6 @@ where = ["src"]
 
 [tool.setuptools.package-data]
 pyragy = ["py.typed"]
-
-[tool.setuptools.dynamic]
-version = {attr = "pyragy.__version__"}
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

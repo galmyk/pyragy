@@ -173,9 +173,8 @@ uv run mypy
 
 ### Releasing
 
-To publish a release, bump `__version__` in `src/pyragy/__init__.py`
-and push a matching annotated tag whose body lists the changes, for
-example:
+To publish a release, bump `version` in `pyproject.toml` and push a
+matching annotated tag whose body lists the changes, for example:
 
 ```bash
 git tag -a v0.2.0 -m "pyragy 0.2.0
