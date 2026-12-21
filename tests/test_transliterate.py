@@ -9,11 +9,11 @@ from pyragy import tables
 from pyragy.transliterate import ARABIC, CYRILLIC, LATIN, UNKNOWN, ScriptCode
 
 
-def test_version_comes_from_package_metadata():
+def test_version_comes_from_package_metadata() -> None:
     assert pyragy.__version__ == version("pyragy")
 
 
-def test_alphabet_inventories_match_mapping_tables():
+def test_alphabet_inventories_match_mapping_tables() -> None:
     assert len(tables.LATIN_LETTERS) == 30
     assert len(set(tables.LATIN_LETTERS)) == 30
     assert len(tables.CYRILLIC_LETTERS) == 38
@@ -61,28 +61,28 @@ def test_script_code_matches_constants() -> None:
         ("дүнйә", "dünýä"),
     ],
 )
-def test_cyrillic_to_latin_known(cyrillic, latin):
+def test_cyrillic_to_latin_known(cyrillic: str, latin: str) -> None:
     assert pyragy.to_latin(cyrillic) == latin
 
 
-def test_latin_to_latin_is_unchanged():
+def test_latin_to_latin_is_unchanged() -> None:
     assert pyragy.to_latin("Aşgabat") == "Aşgabat"
 
 
-def test_basic_cyrillic_words():
+def test_basic_cyrillic_words() -> None:
     assert pyragy.to_latin("китап") == "kitap"
     assert pyragy.to_latin("Түркмен") == "Türkmen"
     assert pyragy.to_latin("яшыл") == "ýaşyl"
 
 
-def test_latin_to_cyrillic_iotation():
+def test_latin_to_cyrillic_iotation() -> None:
     # ý + vowel digraphs collapse to single Cyrillic letters.
     assert pyragy.to_cyrillic("ýaşyl") == "яшыл"
     assert pyragy.to_cyrillic("ýyl") == "йыл"
     assert pyragy.to_cyrillic("Ýewropa") == "Европа"
 
 
-def test_latin_cyrillic_roundtrip_is_lossless():
+def test_latin_cyrillic_roundtrip_is_lossless() -> None:
     # Native Turkmen Latin must survive a round trip through Cyrillic.
     words = [
         "salam",
@@ -105,34 +105,34 @@ def test_latin_cyrillic_roundtrip_is_lossless():
         assert back == w, f"{w} -> {cyr} -> {back}"
 
 
-def test_known_lossy_ye_roundtrip():
+def test_known_lossy_ye_roundtrip() -> None:
     # ýe maps to Cyrillic е, shared with plain e: the collision is
     # inherent, so it is documented rather than hidden.
     assert pyragy.to_cyrillic("ýer") == "ер"
     assert pyragy.to_latin("ер") == "er"
 
 
-def test_case_preservation():
+def test_case_preservation() -> None:
     assert pyragy.to_latin("САЛАМ") == "SALAM"
     assert pyragy.to_latin("Салам") == "Salam"
     assert pyragy.to_cyrillic("Ýaşyl") == "Яшыл"  # title-cased digraph
     assert pyragy.to_cyrillic("ÝAŞYL") == "ЯШЫЛ"  # all-caps digraph
 
 
-def test_case_preservation_for_iotated_letters():
+def test_case_preservation_for_iotated_letters() -> None:
     assert pyragy.to_latin("Я") == "Ýa"
     assert pyragy.to_latin("Яшыл") == "Ýaşyl"
     assert pyragy.to_latin("ЯШЫЛ") == "ÝAŞYL"
     assert pyragy.to_latin("ЁЖИК") == "ÝOŽIK"
 
 
-def test_lossy_letters_documented():
+def test_lossy_letters_documented() -> None:
     # ц collapses onto с; expected and documented, assert it stays so.
     assert pyragy.to_latin("ц") == "s"
     assert pyragy.to_latin("ъ") == ""  # hard sign dropped
 
 
-def test_exception_dictionary():
+def test_exception_dictionary() -> None:
     from pyragy._engine import Transliterator
 
     # Exception values are canonical; source case is re-applied.
@@ -156,29 +156,31 @@ def test_exception_dictionary():
         ("ﺳﻼﻡ", "slam"),
     ],
 )
-def test_arabic_normalization_before_transliteration(arabic, latin):
+def test_arabic_normalization_before_transliteration(
+    arabic: str, latin: str
+) -> None:
     assert pyragy.to_latin(arabic) == latin
 
 
-def test_arabic_strips_harakat_and_tatweel():
+def test_arabic_strips_harakat_and_tatweel() -> None:
     marked = "\u0633\u064e\u0640\u0644\u064f\u0627\u0645\u064c"
     assert pyragy.to_latin(marked) == "slam"
 
 
-def test_arabic_normalization_applies_on_pivot_route():
+def test_arabic_normalization_applies_on_pivot_route() -> None:
     marked = pyragy.convert("سَلام", source=ARABIC, target=CYRILLIC)
     plain = pyragy.convert("سلام", source=ARABIC, target=CYRILLIC)
     assert marked == plain
 
 
-def test_arabic_is_experimental_but_runs():
+def test_arabic_is_experimental_but_runs() -> None:
     # Experimental: just assert it produces Arabic-script output
     # without crashing.
     out = pyragy.to_arabic("salam")
     assert pyragy.detect_script(out) == ARABIC
 
 
-def test_convert_routes_via_pivot():
+def test_convert_routes_via_pivot() -> None:
     # Cyrillic -> Arabic has no direct table; route through Latin.
     out = pyragy.convert("салам", source=CYRILLIC, target=ARABIC)
     assert pyragy.detect_script(out) == ARABIC
@@ -193,11 +195,13 @@ def test_convert_routes_via_pivot():
         (ARABIC, LATIN, "سلام"),
     ],
 )
-def test_convert_all_supported_pairs(source, target, text):
+def test_convert_all_supported_pairs(
+    source: ScriptCode, target: ScriptCode, text: str
+) -> None:
     assert isinstance(pyragy.convert(text, source=source, target=target), str)
 
 
-def test_convert_accepts_uppercase_script_names():
+def test_convert_accepts_uppercase_script_names() -> None:
     upper_latn = cast(ScriptCode, "LATN")
     upper_cyrl = cast(ScriptCode, "CYRL")
     assert pyragy.convert("Салам", target=upper_latn) == "Salam"
@@ -207,12 +211,12 @@ def test_convert_accepts_uppercase_script_names():
     )
 
 
-def test_convert_same_script_is_noop():
+def test_convert_same_script_is_noop() -> None:
     assert pyragy.convert("Салам", source=CYRILLIC, target=CYRILLIC) == "Салам"
     assert pyragy.convert("123 !!!") == "123 !!!"
 
 
-def test_convert_normalizes_decomposed_input():
+def test_convert_normalizes_decomposed_input() -> None:
     decomposed_cyrillic = unicodedata.normalize("NFD", "й")
     assert decomposed_cyrillic != "й"
     assert pyragy.to_latin(decomposed_cyrillic) == "ý"
@@ -220,7 +224,7 @@ def test_convert_normalizes_decomposed_input():
     assert pyragy.to_cyrillic(decomposed_latin) == "Яшыл"
 
 
-def test_convert_rejects_unknown_target():
+def test_convert_rejects_unknown_target() -> None:
     with pytest.raises(ValueError):
         pyragy.convert("Salam", target=cast(ScriptCode, "bogus"))
 
@@ -236,10 +240,12 @@ def test_convert_rejects_unknown_target():
         (cast(ScriptCode, ""), LATIN),
     ],
 )
-def test_convert_validates_scripts_up_front(source, target):
+def test_convert_validates_scripts_up_front(
+    source: ScriptCode, target: ScriptCode
+) -> None:
     with pytest.raises(ValueError):
         pyragy.convert("Salam", source=source, target=target)
 
 
-def test_convert_with_unknown_source_returns_text_unchanged():
+def test_convert_with_unknown_source_returns_text_unchanged() -> None:
     assert pyragy.convert("Салам", source=UNKNOWN, target=LATIN) == "Салам"
