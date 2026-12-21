@@ -229,6 +229,16 @@ uv run ruff format --check src tests
 uv run mypy
 ```
 
+Install the pre-commit hooks once per clone:
+
+```bash
+uv run pre-commit install
+uv run pre-commit run --all-files
+```
+
+The hooks run YAML/TOML and whitespace checks, Ruff lint/format checks,
+and mypy before each commit.
+
 ### Releasing
 
 To publish a release, bump `version` in `pyproject.toml` and push a
