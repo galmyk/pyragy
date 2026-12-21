@@ -2,7 +2,8 @@
 
 The engine is deliberately data-driven: a :class:`Transliterator` is
 nothing but an ordered set of ``(source, target)`` string rules plus an
-optional exception dictionary applied at the token level.  This keeps
+optional exception dictionary applied at the token and phrase level.
+This keeps
 the linguistic knowledge in plain tables (see :mod:`pyragy.tables`),
 so it can be reviewed and corrected by people who know Turkmen better
 than any algorithm does.
@@ -107,16 +108,13 @@ class Transliterator:
         name: str = "",
     ) -> None:
         self.name = name
-        self._map: dict[str, str] = {}
         self._trie = _TrieNode()
+        self._rule_count = 0
         self._maxlen = 1
         for src, dst in rules:
             normalized = unicodedata.normalize("NFC", src)
             key = normalized.lower()
             self._maxlen = max(self._maxlen, len(normalized))
-            if key in self._map:  # first registration wins
-                continue
-            self._map[key] = dst
             node = self._trie
             for ch in key:
                 child = node.children.get(ch)
@@ -124,7 +122,10 @@ class Transliterator:
                     child = _TrieNode()
                     node.children[ch] = child
                 node = child
+            if node.target is not None:  # first registration wins
+                continue
             node.target = dst
+            self._rule_count += 1
         self._exceptions: dict[tuple[str, ...], str] = {}
         for key, value in (exceptions or {}).items():
             normalized = unicodedata.normalize("NFC", key)
@@ -143,7 +144,7 @@ class Transliterator:
         return " " if token.isspace() else token.lower()
 
     def __repr__(self) -> str:  # pragma: no cover - cosmetic
-        return f"Transliterator(name={self.name!r}, rules={len(self._map)})"
+        return f"Transliterator(name={self.name!r}, rules={self._rule_count})"
 
     def _convert_segment(self, text: str) -> str:
         out = []

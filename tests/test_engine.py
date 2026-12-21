@@ -6,6 +6,8 @@ from pyragy._engine import Transliterator
 def test_first_registered_rule_wins():
     t = Transliterator([("a", "X"), ("a", "Y")])
     assert t.convert("a") == "X"
+    empty_t = Transliterator([("a", ""), ("a", "Y")])
+    assert empty_t.convert("a") == ""
 
 
 def test_non_alpha_source_is_not_case_mangled():
