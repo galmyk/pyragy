@@ -197,12 +197,9 @@ def convert(
     if (src, tgt) in _DIRECT:
         return _DIRECT[(src, tgt)].convert(text)
 
-    # Route via the Latin pivot.
-    if (src, LATIN) in _DIRECT and (LATIN, tgt) in _DIRECT:
-        latin = _DIRECT[(src, LATIN)].convert(text)
-        return _DIRECT[(LATIN, tgt)].convert(latin)
-
-    raise ValueError(f"no transliteration path from {src!r} to {tgt!r}")
+    # Every remaining supported pair routes through the Latin pivot.
+    latin = _DIRECT[(src, LATIN)].convert(text)
+    return _DIRECT[(LATIN, tgt)].convert(latin)
 
 
 def to_latin(text: str, source: ScriptCode | None = None) -> str:

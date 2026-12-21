@@ -184,6 +184,19 @@ def test_convert_routes_via_pivot():
     assert pyragy.detect_script(out) == ARABIC
 
 
+@pytest.mark.parametrize(
+    "source,target,text",
+    [
+        (CYRILLIC, ARABIC, "салам"),
+        (ARABIC, CYRILLIC, "سلام"),
+        (LATIN, ARABIC, "salam"),
+        (ARABIC, LATIN, "سلام"),
+    ],
+)
+def test_convert_all_supported_pairs(source, target, text):
+    assert isinstance(pyragy.convert(text, source=source, target=target), str)
+
+
 def test_convert_accepts_uppercase_script_names():
     upper_latn = cast(ScriptCode, "LATN")
     upper_cyrl = cast(ScriptCode, "CYRL")
