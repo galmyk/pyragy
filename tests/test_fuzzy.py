@@ -108,6 +108,20 @@ def test_fold_normalizes_arabic_variants_and_marks():
     assert fold("يدي") == fold("یدی")
 
 
+def test_search_streams_candidates_without_constructing_index():
+    consumed = []
+
+    def candidates():
+        consumed.append(True)
+        yield "aşgabat"
+
+    assert search("ashgabat", candidates())[0].candidate == "aşgabat"
+    consumed.clear()
+    with pytest.raises(ValueError):
+        search("ashgabat", candidates(), limit=-1)
+    assert consumed == []
+
+
 def test_search_ranks_exact_first():
     cands = ["Aşgabat", "Mary", "Balkan", "Daşoguz"]
     hits = search("ashgabat", cands)

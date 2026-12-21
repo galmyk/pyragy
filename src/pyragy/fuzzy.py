@@ -140,6 +140,44 @@ def _build_match(
     return Match(candidate=candidate, score=score, distance=distance)
 
 
+def _rank_entries(
+    query: str,
+    entries: Iterable[tuple[str, str, float]],
+    *,
+    limit: int | None,
+    min_score: float,
+    max_distance: int | None,
+) -> list[Match]:
+    if limit is not None and limit < 0:
+        raise ValueError("limit must be non-negative or None")
+    q = fold(query)
+    ranked: list[tuple[Match, float]] = []
+    for candidate, key, weight in entries:
+        if max_distance is not None:
+            bounded = _damerau_levenshtein_within(q, key, max_distance)
+            if bounded is None:
+                continue
+            dist = bounded
+        else:
+            dist = damerau_levenshtein(q, key)
+        match = _build_match(q, candidate, key, dist)
+        if match.score < min_score:
+            continue
+        ranked.append((match, weight))
+    # Score first; ties: weight, shorter original, then text.
+    ranked.sort(
+        key=lambda item: (
+            -item[0].score,
+            -item[1],
+            len(item[0].candidate),
+            item[0].candidate,
+        )
+    )
+    if limit is not None:
+        ranked = ranked[:limit]
+    return [match for match, _ in ranked]
+
+
 class SearchIndex:
     """Pre-folded candidate corpus for repeated fuzzy searches.
 
@@ -192,34 +230,13 @@ class SearchIndex:
         max_distance: int | None = None,
     ) -> list[Match]:
         """Rank indexed candidates by fuzzy closeness."""
-        if limit is not None and limit < 0:
-            raise ValueError("limit must be non-negative or None")
-        q = fold(query)
-        ranked: list[tuple[Match, float]] = []
-        for candidate, key, weight in self._entries:
-            if max_distance is not None:
-                bounded = _damerau_levenshtein_within(q, key, max_distance)
-                if bounded is None:
-                    continue
-                dist = bounded
-            else:
-                dist = damerau_levenshtein(q, key)
-            match = _build_match(q, candidate, key, dist)
-            if match.score < min_score:
-                continue
-            ranked.append((match, weight))
-        # Score first; ties: weight, shorter original, then text.
-        ranked.sort(
-            key=lambda item: (
-                -item[0].score,
-                -item[1],
-                len(item[0].candidate),
-                item[0].candidate,
-            )
+        return _rank_entries(
+            query,
+            self._entries,
+            limit=limit,
+            min_score=min_score,
+            max_distance=max_distance,
         )
-        if limit is not None:
-            ranked = ranked[:limit]
-        return [match for match, _ in ranked]
 
     def best_match(self, query: str) -> Match | None:
         """Return the closest indexed candidate, or ``None`` if empty."""
@@ -255,10 +272,10 @@ def search(
     max_distance:
         Drop hits whose folded edit distance exceeds this.
     """
-    if limit is not None and limit < 0:
-        raise ValueError("limit must be non-negative or None")
-    return SearchIndex(candidates).search(
+    entries = ((cand, fold(cand), 0.0) for cand in candidates)
+    return _rank_entries(
         query,
+        entries,
         limit=limit,
         min_score=min_score,
         max_distance=max_distance,
