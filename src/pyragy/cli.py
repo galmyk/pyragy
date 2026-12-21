@@ -15,6 +15,7 @@ import argparse
 import json
 import math
 import sys
+from collections.abc import Iterator
 from pathlib import Path
 
 # Allow running this file directly (``python src/pyragy/cli.py``) and
@@ -82,25 +83,43 @@ def _score(value: str) -> float:
     return score
 
 
-def _input_file(value: str) -> str:
+class _InputError(Exception):
+    pass
+
+
+def _read_file(path: Path) -> str:
     try:
-        return Path(value).read_text(encoding="utf-8")
+        with path.open(encoding="utf-8") as handle:
+            return handle.read()
     except OSError as exc:
-        raise argparse.ArgumentTypeError(
-            f"can't open {value!r}: {exc.strerror}"
+        raise _InputError(
+            f"can't open {str(path)!r}: {exc.strerror}"
+        ) from None
+
+
+def _iter_nonempty_lines(path: Path) -> Iterator[str]:
+    try:
+        with path.open(encoding="utf-8") as handle:
+            for line in handle:
+                stripped = line.strip()
+                if stripped:
+                    yield stripped
+    except OSError as exc:
+        raise _InputError(
+            f"can't open {str(path)!r}: {exc.strerror}"
         ) from None
 
 
 def _read_text(
     values: list[str],
-    file_text: str | None = None,
+    file: Path | None = None,
     *,
     strip_newlines: bool = True,
 ) -> str:
     """Use positional args if given, otherwise a file or stdin."""
     if values:
         return " ".join(values)
-    text = file_text if file_text is not None else sys.stdin.read()
+    text = _read_file(file) if file is not None else sys.stdin.read()
     if strip_newlines:
         # Strip trailing newlines; print() adds one back.
         return text.rstrip("\r\n")
@@ -155,13 +174,11 @@ def _cmd_fold(args: argparse.Namespace) -> int:
 
 def _cmd_search(args: argparse.Namespace) -> int:
     if args.file is not None:
-        candidates = [
-            line.strip() for line in args.file.splitlines() if line.strip()
-        ]
+        candidates = _iter_nonempty_lines(args.file)
     elif args.candidates:
         candidates = args.candidates
     else:
-        candidates = [line.strip() for line in sys.stdin if line.strip()]
+        candidates = (line.strip() for line in sys.stdin if line.strip())
     hits = fuzzy_search(
         args.query,
         candidates,
@@ -189,7 +206,7 @@ def _cmd_search(args: argparse.Namespace) -> int:
 def _add_input_options(parser: argparse.ArgumentParser) -> None:
     parser.add_argument(
         "--file",
-        type=_input_file,
+        type=Path,
         metavar="PATH",
         help="read input from a file instead of text or stdin",
     )
@@ -248,7 +265,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
     p_search.add_argument(
         "--file",
-        type=_input_file,
+        type=Path,
         metavar="PATH",
         help="read candidates one per line from a file",
     )
@@ -281,7 +298,10 @@ def main(argv: list[str] | None = None) -> int:
         )
         if values:
             parser.error("--file cannot be combined with positional input")
-    result: int = args.func(args)
+    try:
+        result: int = args.func(args)
+    except _InputError as exc:
+        parser.error(str(exc))
     return result
 
 

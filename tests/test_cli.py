@@ -115,10 +115,18 @@ def test_cli_rejects_file_with_positional_input(tmp_path, capsys):
         assert "--file cannot be combined" in capsys.readouterr().err
 
 
-def test_cli_rejects_missing_file(tmp_path, capsys):
+@pytest.mark.parametrize(
+    "argv",
+    [
+        ["convert", "--file", "{path}"],
+        ["search", "a", "--file", "{path}"],
+    ],
+)
+def test_cli_rejects_missing_file(tmp_path, capsys, argv):
     missing = tmp_path / "missing.txt"
+    args = [arg.format(path=missing) for arg in argv]
     with pytest.raises(SystemExit) as exc:
-        main(["convert", "--file", str(missing)])
+        main(args)
     assert exc.value.code == 2
     assert "No such file or directory" in capsys.readouterr().err
 
