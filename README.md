@@ -165,6 +165,10 @@ Clone the repository and install the development extras:
 ```bash
 pip install -e ".[dev]"
 pytest -q
+pytest --cov --cov-report=term-missing
+ruff check src tests
+ruff format --check src tests
+mypy
 ```
 
 ## Roadmap
