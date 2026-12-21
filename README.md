@@ -39,7 +39,7 @@ written in several scripts across several countries:
 pip install pyragy
 ```
 
-Requires Python 3.8+ and has no runtime dependencies. To install the
+Requires Python 3.11+ and has no runtime dependencies. To install the
 CLI and library in an isolated environment, use `pipx install pyragy`
 for the command line tool or `uv add pyragy` for a uv-managed project.
 
