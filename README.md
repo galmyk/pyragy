@@ -87,7 +87,10 @@ True
 
 Script codes follow ISO 15924 and are available as `pyragy.LATIN`
 (`"latn"`), `pyragy.CYRILLIC` (`"cyrl"`), `pyragy.ARABIC` (`"arab"`),
-and `pyragy.UNKNOWN` (`"unknown"`).
+and `pyragy.UNKNOWN` (`"unknown"`). Script detection counts alphabetic
+characters; other scripts (Greek, Hebrew, CJK, Hangul, ...) are reported
+as `unknown` when dominant, and ties between supported scripts resolve
+in the order Latin, Cyrillic, Arabic.
 
 ### The transliteration engine
 

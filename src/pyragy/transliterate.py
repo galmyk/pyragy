@@ -53,37 +53,82 @@ _DIRECT: dict[tuple[ScriptCode, ScriptCode], Transliterator] = {
 
 
 # --- Script detection -------------------------------------------------
-def _classify_char(ch: str) -> ScriptCode | None:
+# Actual Unicode blocks used by Latin-script letters, including the
+# extended blocks that cover Turkmen and other Turkic orthographies.
+_LATIN_RANGES = (
+    (0x0041, 0x005A),  # Basic Latin uppercase
+    (0x0061, 0x007A),  # Basic Latin lowercase
+    (0x00C0, 0x024F),  # Latin-1 Supplement + Extended-A/B
+    (0x0250, 0x02AF),  # IPA Extensions
+    (0x1D00, 0x1DBF),  # Phonetic Extensions
+    (0x1E00, 0x1EFF),  # Latin Extended Additional
+    (0x2C60, 0x2C7F),  # Latin Extended-C
+    (0xA720, 0xA7FF),  # Latin Extended-D
+    (0xAB30, 0xAB6F),  # Latin Extended-E
+    (0xFB00, 0xFB06),  # Latin ligatures
+    (0x10780, 0x107BF),  # Latin Extended-F
+    (0x1DF00, 0x1DFFF),  # Latin Extended-G
+)
+
+_CYRILLIC_RANGES = (
+    (0x0400, 0x052F),  # Cyrillic + Cyrillic Supplement
+)
+
+_ARABIC_RANGES = (
+    (0x0600, 0x06FF),  # Arabic
+    (0x0750, 0x077F),  # Arabic Supplement
+    (0x08A0, 0x08FF),  # Arabic Extended-A
+    (0xFB50, 0xFDFF),  # Arabic Presentation Forms-A
+    (0xFE70, 0xFEFF),  # Arabic Presentation Forms-B
+)
+
+_OTHER = "other"
+
+
+def _in_ranges(code: int, ranges: tuple[tuple[int, int], ...]) -> bool:
+    return any(start <= code <= end for start, end in ranges)
+
+
+def _classify_char(ch: str) -> str | None:
+    if not ch.isalpha():
+        return None
     code = ord(ch)
-    if 0x0400 <= code <= 0x04FF or 0x0500 <= code <= 0x052F:
+    if _in_ranges(code, _CYRILLIC_RANGES):
         return CYRILLIC
-    if (
-        0x0600 <= code <= 0x06FF
-        or 0x0750 <= code <= 0x077F
-        or 0x08A0 <= code <= 0x08FF
-        or 0xFB50 <= code <= 0xFDFF
-        or 0xFE70 <= code <= 0xFEFF
-    ):
+    if _in_ranges(code, _ARABIC_RANGES):
         return ARABIC
-    if ch.isalpha():
-        # Other alphabetic chars (incl. Turkmen Latin) -> Latin.
+    if _in_ranges(code, _LATIN_RANGES):
         return LATIN
-    return None
+    # Alphabetic characters from scripts we do not transliterate
+    # (Greek, Hebrew, CJK, Hangul, ...) are tracked separately.
+    return _OTHER
 
 
 def detect_script(text: str) -> ScriptCode:
-    """Return the dominant script of ``text``.
+    """Return the dominant supported script of ``text``.
 
-    Returns one of ``latn``, ``cyrl``, ``arab``, or ``unknown``.
+    Returns one of ``latn``, ``cyrl``, ``arab``, or ``unknown``.  Only
+    alphabetic characters are counted.  Other alphabetic scripts (for
+    example Greek, Hebrew, CJK, or Hangul) are treated as ``other`` and
+    yield ``unknown`` when they dominate.  Ties between supported
+    scripts are resolved in the order Latin, Cyrillic, Arabic.
     """
-    counts: dict[ScriptCode, int] = {LATIN: 0, CYRILLIC: 0, ARABIC: 0}
+    counts: dict[str, int] = {
+        LATIN: 0,
+        CYRILLIC: 0,
+        ARABIC: 0,
+        _OTHER: 0,
+    }
     for ch in text:
         kind = _classify_char(ch)
         if kind is not None:
             counts[kind] += 1
+    known_counts = (counts[LATIN], counts[CYRILLIC], counts[ARABIC])
+    if counts[_OTHER] > max(known_counts):
+        return UNKNOWN
     if not any(counts.values()):
         return UNKNOWN
-    return max(counts, key=lambda k: counts[k])
+    return max((LATIN, CYRILLIC, ARABIC), key=lambda k: counts[k])
 
 
 # --- Conversion -------------------------------------------------------

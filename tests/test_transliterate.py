@@ -34,10 +34,20 @@ def test_alphabet_inventories_match_mapping_tables():
         ("سلام", ARABIC),
         ("Aşgabat", LATIN),
         ("123 !!!", UNKNOWN),
+        ("日本語", UNKNOWN),
+        ("Ελληνικά", UNKNOWN),
+        ("שלום", UNKNOWN),
+        ("안녕하세요", UNKNOWN),
+        ("日本語 a", UNKNOWN),
+        ("Hello 世界", LATIN),
     ],
 )
 def test_detect_script(text: str, expected: ScriptCode) -> None:
     assert pyragy.detect_script(text) == expected
+
+
+def test_detect_script_tie_prefers_latin() -> None:
+    assert pyragy.detect_script("Салам Salam") == LATIN
 
 
 def test_script_code_matches_constants() -> None:
