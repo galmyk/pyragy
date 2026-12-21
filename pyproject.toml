@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "pyragy"
-version = "0.2.0"
+version = "0.3.0"
 description = "Turkmen writing-system conversion (Latin/Cyrillic/Arabic) and cross-script fuzzy search."
 readme = "README.md"
 requires-python = ">=3.11"
