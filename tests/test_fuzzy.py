@@ -224,6 +224,19 @@ def test_best_match():
     assert best_match("x", []) is None
 
 
+def test_best_match_streams_candidates():
+    consumed = []
+
+    def candidates():
+        consumed.append(True)
+        yield "aşgabat"
+
+    hit = best_match("ashgabat", candidates())
+    assert hit is not None
+    assert hit.candidate == "aşgabat"
+    assert consumed == [True]
+
+
 def test_best_match_preserves_search_tie_breaking():
     assert best_match("abc", ["abd", "ab"]).candidate == "ab"
     assert best_match("aşgabat", ["aşgabad", "aşgabat"]).candidate == "aşgabat"

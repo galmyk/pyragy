@@ -178,6 +178,22 @@ def _rank_entries(
     return [match for match, _ in ranked]
 
 
+def _best_match_entries(
+    query: str, entries: Iterable[tuple[str, str, float]]
+) -> Match | None:
+    q = fold(query)
+    best: Match | None = None
+    best_rank: tuple[float, float, int, str] | None = None
+    for candidate, key, weight in entries:
+        dist = damerau_levenshtein(q, key)
+        match = _build_match(q, candidate, key, dist)
+        rank = (-match.score, -weight, len(candidate), candidate)
+        if best_rank is None or rank < best_rank:
+            best = match
+            best_rank = rank
+    return best
+
+
 class SearchIndex:
     """Pre-folded candidate corpus for repeated fuzzy searches.
 
@@ -240,17 +256,7 @@ class SearchIndex:
 
     def best_match(self, query: str) -> Match | None:
         """Return the closest indexed candidate, or ``None`` if empty."""
-        q = fold(query)
-        best: Match | None = None
-        best_rank: tuple[float, float, int, str] | None = None
-        for candidate, key, weight in self._entries:
-            dist = damerau_levenshtein(q, key)
-            match = _build_match(q, candidate, key, dist)
-            rank = (-match.score, -weight, len(candidate), candidate)
-            if best_rank is None or rank < best_rank:
-                best = match
-                best_rank = rank
-        return best
+        return _best_match_entries(query, self._entries)
 
 
 def search(
@@ -284,4 +290,5 @@ def search(
 
 def best_match(query: str, candidates: Iterable[str]) -> Match | None:
     """Return the closest candidate, or ``None`` if there are none."""
-    return SearchIndex(candidates).best_match(query)
+    entries = ((cand, fold(cand), 0.0) for cand in candidates)
+    return _best_match_entries(query, entries)
