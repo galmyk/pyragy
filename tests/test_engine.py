@@ -38,6 +38,13 @@ def test_phrase_exceptions_normalize_whitespace_and_unicode():
     assert t.convert("TÜRKMEN\nBAŞY") == "TÜRKMENBAŞY"
 
 
+def test_all_caps_word_flags_handle_long_words():
+    t = Transliterator([("я", "ýa")])
+    assert t.convert("Я") == "Ýa"
+    assert t.convert("Я" * 2000) == "ÝA" * 2000
+    assert t.convert("Яя") == "Ýaýa"
+
+
 def test_length_changing_lowercase_does_not_misalign_segments():
     assert Transliterator([("a", "X")]).convert("İa") == "İX"
     assert Transliterator([("i", "X")]).convert("İ") == "İ"

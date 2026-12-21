@@ -46,21 +46,27 @@ def _apply_case(src_seg: str, dst: str, *, all_caps_word: bool = False) -> str:
     return dst
 
 
-def _in_all_caps_word(text: str, start: int, end: int) -> bool:
-    """Return True when the word around ``text[start:end]`` is caps.
+def _all_caps_word_flags(text: str) -> list[bool]:
+    """Mark characters belonging to all-caps words (2+ letters).
 
     A single-letter word is *not* all-caps: ``Я`` alone title-cases to
     ``Ýa``, whereas ``ЯШЫЛ`` shouts to ``ÝAŞYL``.
     """
-    left = start
-    while left > 0 and text[left - 1].isalpha():
-        left -= 1
-    right = end
-    n = len(text)
-    while right < n and text[right].isalpha():
-        right += 1
-    letters = [c for c in text[left:right] if c.isalpha()]
-    return len(letters) >= 2 and all(c.isupper() for c in letters)
+    flags = [False] * len(text)
+    i, n = 0, len(text)
+    while i < n:
+        if not text[i].isalpha():
+            i += 1
+            continue
+        start = i
+        all_caps = True
+        while i < n and text[i].isalpha():
+            if not text[i].isupper():
+                all_caps = False
+            i += 1
+        if i - start >= 2 and all_caps:
+            flags[start:i] = [True] * (i - start)
+    return flags
 
 
 class Transliterator:
@@ -127,6 +133,7 @@ class Transliterator:
         # Lower per character so length-changing mappings (e.g. İ) do
         # not shift the indices used to slice the original text.
         folded = [ch.lower() for ch in text]
+        all_caps = _all_caps_word_flags(text)
         i, n, maxlen = 0, len(text), self._maxlen
         while i < n:
             match = None
@@ -144,7 +151,7 @@ class Transliterator:
                 _apply_case(
                     text[i : i + length],
                     dst,
-                    all_caps_word=_in_all_caps_word(text, i, i + length),
+                    all_caps_word=all_caps[i],
                 )
             )
             i += length
