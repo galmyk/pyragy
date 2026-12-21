@@ -22,6 +22,7 @@ from importlib.metadata import PackageNotFoundError, version
 from ._engine import Transliterator
 from .fuzzy import (
     Match,
+    SearchIndex,
     best_match,
     damerau_levenshtein,
     folded_similarity,
@@ -54,6 +55,7 @@ __all__ = [
     "UNKNOWN",
     "Match",
     "ScriptCode",
+    "SearchIndex",
     "Transliterator",
     "__version__",
     "best_match",

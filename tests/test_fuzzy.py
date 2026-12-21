@@ -128,6 +128,63 @@ def test_search_filters():
     assert search("aşgabat", cands, min_score=0.99)[0].candidate == "aşgabat"
 
 
+def test_search_index_folds_candidates_once():
+    from unittest.mock import patch
+
+    with patch("pyragy.fuzzy.fold", wraps=fold) as mocked:
+        index = pyragy.SearchIndex(["Aşgabat", "Мары", "Balkan"])
+        assert len(index) == 3
+        assert mocked.call_count == 3
+        mocked.reset_mock()
+        assert index.search("ashgabat")[0].candidate == "Aşgabat"
+        assert index.search("mary")[0].candidate == "Мары"
+        assert mocked.call_count == 2
+
+
+def test_search_index_matches_search():
+    candidates = ["Aşgabat", "Мары", "Балкан", "Daşoguz"]
+    index = pyragy.SearchIndex(candidates)
+    for query in ("ashgabat", "mary", "zzzz"):
+        assert index.search(query) == pyragy.search(query, candidates)
+    assert index.search("zzzz", max_distance=1) == []
+    assert index.search("ashgabat", limit=0) == []
+    with pytest.raises(ValueError):
+        index.search("a", limit=-1)
+
+
+def test_search_index_weights_break_ties():
+    candidates = ["asgabat", "aşgabat"]
+    plain = pyragy.search("ashgabat", candidates)
+    assert plain[0].candidate == "asgabat"
+
+    weighted = pyragy.SearchIndex(
+        candidates, weights={"aşgabat": 10, "asgabat": 1}
+    ).search("ashgabat")
+    assert [m.candidate for m in weighted] == ["aşgabat", "asgabat"]
+    assert weighted[0].score == pytest.approx(weighted[1].score)
+
+    positional = pyragy.SearchIndex(candidates, weights=[1, 5]).search(
+        "ashgabat"
+    )
+    assert [m.candidate for m in positional] == ["aşgabat", "asgabat"]
+
+    default_weight = pyragy.SearchIndex(
+        candidates, weights={"aşgabat": 1}
+    ).search("ashgabat")
+    assert default_weight[0].candidate == "aşgabat"
+
+
+def test_search_index_rejects_invalid_weights():
+    with pytest.raises(ValueError):
+        pyragy.SearchIndex(["a", "b"], weights=[1])
+    with pytest.raises(ValueError):
+        pyragy.SearchIndex(["a"], weights=[-1])
+    with pytest.raises(ValueError):
+        pyragy.SearchIndex(["a"], weights=[float("nan")])
+    with pytest.raises(ValueError):
+        pyragy.SearchIndex(["a"], weights=[float("inf")])
+
+
 def test_search_limit():
     cands = ["a", "b", "c"]
     assert len(search("a", cands, limit=2)) == 2

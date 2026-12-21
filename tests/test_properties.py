@@ -180,6 +180,18 @@ def test_folded_similarity_matches_folded_keys(a, b):
     assert score == pytest.approx(pyragy.folded_similarity(b, a))
 
 
+@given(
+    st.text(max_size=10),
+    st.lists(st.text(max_size=10), max_size=8),
+)
+def test_search_index_agrees_with_search(query, candidates):
+    index = pyragy.SearchIndex(candidates)
+    assert index.search(query) == pyragy.search(query, candidates)
+    assert index.search(query, limit=None, max_distance=2) == pyragy.search(
+        query, candidates, limit=None, max_distance=2
+    )
+
+
 def test_empty_input_behavior():
     assert pyragy.detect_script("") == UNKNOWN
     for fn in (pyragy.to_latin, pyragy.to_cyrillic, pyragy.to_arabic):

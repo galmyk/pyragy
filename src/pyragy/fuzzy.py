@@ -15,7 +15,8 @@ missing diacritic.
 
 from __future__ import annotations
 
-from collections.abc import Iterable
+import math
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 
 from .normalize import fold
@@ -132,6 +133,89 @@ class Match:
     distance: int
 
 
+class SearchIndex:
+    """Pre-folded candidate corpus for repeated fuzzy searches.
+
+    Parameters
+    ----------
+    candidates:
+        Static iterable of candidate strings. Each candidate is folded
+        once when the index is built.
+    weights:
+        Optional non-negative, finite weights that break ties after
+        score/distance: a mapping keyed by original candidate (missing
+        candidates default to ``0.0``) or an iterable aligned with
+        ``candidates``. Higher weights win ties.
+    """
+
+    def __init__(
+        self,
+        candidates: Iterable[str],
+        weights: Mapping[str, float] | Iterable[float] | None = None,
+    ) -> None:
+        items = list(candidates)
+        if weights is None:
+            weight_values = [0.0] * len(items)
+        elif isinstance(weights, Mapping):
+            weight_values = [
+                float(weights.get(candidate, 0.0)) for candidate in items
+            ]
+        else:
+            weight_values = [float(weight) for weight in weights]
+            if len(weight_values) != len(items):
+                raise ValueError("weights length must match candidates length")
+        if any(
+            not math.isfinite(weight) or weight < 0 for weight in weight_values
+        ):
+            raise ValueError("weights must be finite and non-negative")
+        self._entries: list[tuple[str, str, float]] = [
+            (candidate, fold(candidate), weight)
+            for candidate, weight in zip(items, weight_values, strict=True)
+        ]
+
+    def __len__(self) -> int:
+        return len(self._entries)
+
+    def search(
+        self,
+        query: str,
+        *,
+        limit: int | None = 10,
+        min_score: float = 0.0,
+        max_distance: int | None = None,
+    ) -> list[Match]:
+        """Rank indexed candidates by fuzzy closeness."""
+        if limit is not None and limit < 0:
+            raise ValueError("limit must be non-negative or None")
+        q = fold(query)
+        ranked: list[tuple[Match, float]] = []
+        for candidate, key, weight in self._entries:
+            if max_distance is not None:
+                bounded = _damerau_levenshtein_within(q, key, max_distance)
+                if bounded is None:
+                    continue
+                dist = bounded
+            else:
+                dist = damerau_levenshtein(q, key)
+            score = 1.0 - dist / max(len(q), len(key), 1)
+            if score < min_score:
+                continue
+            match = Match(candidate=candidate, score=score, distance=dist)
+            ranked.append((match, weight))
+        # Score first; ties: weight, shorter original, then text.
+        ranked.sort(
+            key=lambda item: (
+                -item[0].score,
+                -item[1],
+                len(item[0].candidate),
+                item[0].candidate,
+            )
+        )
+        if limit is not None:
+            ranked = ranked[:limit]
+        return [match for match, _ in ranked]
+
+
 def search(
     query: str,
     candidates: Iterable[str],
@@ -153,26 +237,12 @@ def search(
     """
     if limit is not None and limit < 0:
         raise ValueError("limit must be non-negative or None")
-    q = fold(query)
-    results: list[Match] = []
-    for cand in candidates:
-        key = fold(cand)
-        if max_distance is not None:
-            bounded = _damerau_levenshtein_within(q, key, max_distance)
-            if bounded is None:
-                continue
-            dist = bounded
-        else:
-            dist = damerau_levenshtein(q, key)
-        score = 1.0 - dist / max(len(q), len(key), 1)
-        if score < min_score:
-            continue
-        results.append(Match(candidate=cand, score=score, distance=dist))
-    # Best score first; ties: shorter original, then text.
-    results.sort(key=lambda m: (-m.score, len(m.candidate), m.candidate))
-    if limit is not None:
-        results = results[:limit]
-    return results
+    return SearchIndex(candidates).search(
+        query,
+        limit=limit,
+        min_score=min_score,
+        max_distance=max_distance,
+    )
 
 
 def best_match(query: str, candidates: Iterable[str]) -> Match | None:

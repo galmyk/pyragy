@@ -85,6 +85,10 @@ True
 >>> pyragy.folded_similarity("ashgabat", "Ашгабат")
 0.875
 
+>>> index = pyragy.SearchIndex(["Ашгабат", "Мары", "Балкан"])
+>>> index.search("ashgabat")[0].candidate
+'Ашгабат'
+
 ```
 
 Script codes follow ISO 15924 and are available as `pyragy.LATIN`
@@ -153,7 +157,10 @@ be invoked as `python -m pyragy` when the package is installed.
 Because folding is script-independent, the corpus and the query never
 have to be in the same script. `similarity(a, b)` compares the raw
 strings as given; `folded_similarity(a, b)` compares the same folded
-keys used by `search()`.
+keys used by `search()`. For repeated searches over a fixed corpus,
+`SearchIndex` pre-folds each candidate once and accepts optional
+frequency weights (`weights=...`) to break ties in favor of common
+words.
 
 ## Accuracy & guarantees
 
@@ -230,8 +237,8 @@ order of effort vs. payoff:
 
 1. **Grow the exception dictionary** from real corpora (loanwords,
    proper nouns). Highest accuracy-per-effort, no new machinery.
-2. **Weighted lexicon** for fuzzy search: bias ranking by word
-   frequency so common words win ties.
+2. **Weighted lexicon data**: load real word-frequency lists into
+   `SearchIndex(weights=...)` so common words win ties.
 3. **Finite-state transducer** backend (e.g. `pynini`/OpenFst) for the
    genuinely ambiguous directions — Arabic vowel restoration and
    dialect mapping — where a single best path beats per-character
