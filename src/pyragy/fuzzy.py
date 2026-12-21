@@ -196,6 +196,25 @@ def _best_match_entries(
     return best
 
 
+def _normalize_weights(
+    candidates: list[str],
+    weights: Mapping[str, float] | Iterable[float] | None,
+) -> list[float]:
+    if weights is None:
+        values = [0.0] * len(candidates)
+    elif isinstance(weights, Mapping):
+        values = [
+            float(weights.get(candidate, 0.0)) for candidate in candidates
+        ]
+    else:
+        values = [float(weight) for weight in weights]
+        if len(values) != len(candidates):
+            raise ValueError("weights length must match candidates length")
+    if any(not math.isfinite(weight) or weight < 0 for weight in values):
+        raise ValueError("weights must be finite and non-negative")
+    return values
+
+
 class SearchIndex:
     """Pre-folded candidate corpus for repeated fuzzy searches.
 
@@ -217,20 +236,7 @@ class SearchIndex:
         weights: Mapping[str, float] | Iterable[float] | None = None,
     ) -> None:
         items = list(candidates)
-        if weights is None:
-            weight_values = [0.0] * len(items)
-        elif isinstance(weights, Mapping):
-            weight_values = [
-                float(weights.get(candidate, 0.0)) for candidate in items
-            ]
-        else:
-            weight_values = [float(weight) for weight in weights]
-            if len(weight_values) != len(items):
-                raise ValueError("weights length must match candidates length")
-        if any(
-            not math.isfinite(weight) or weight < 0 for weight in weight_values
-        ):
-            raise ValueError("weights must be finite and non-negative")
+        weight_values = _normalize_weights(items, weights)
         self._entries: list[tuple[str, str, float]] = [
             (candidate, fold(candidate), weight)
             for candidate, weight in zip(items, weight_values, strict=True)
