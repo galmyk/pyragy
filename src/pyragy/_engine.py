@@ -21,6 +21,14 @@ from collections.abc import Iterable, Mapping
 Rule = tuple[str, str]
 
 
+class _TrieNode:
+    __slots__ = ("children", "target")
+
+    def __init__(self) -> None:
+        self.children: dict[str, _TrieNode] = {}
+        self.target: str | None = None
+
+
 def _apply_case(src_seg: str, dst: str, *, all_caps_word: bool = False) -> str:
     """Re-apply the casing of ``src_seg`` onto the replacement ``dst``.
 
@@ -100,6 +108,7 @@ class Transliterator:
     ) -> None:
         self.name = name
         self._map: dict[str, str] = {}
+        self._trie = _TrieNode()
         self._maxlen = 1
         for src, dst in rules:
             normalized = unicodedata.normalize("NFC", src)
@@ -108,6 +117,14 @@ class Transliterator:
             if key in self._map:  # first registration wins
                 continue
             self._map[key] = dst
+            node = self._trie
+            for ch in key:
+                child = node.children.get(ch)
+                if child is None:
+                    child = _TrieNode()
+                    node.children[ch] = child
+                node = child
+            node.target = dst
         self._exceptions: dict[tuple[str, ...], str] = {}
         for key, value in (exceptions or {}).items():
             normalized = unicodedata.normalize("NFC", key)
@@ -136,25 +153,35 @@ class Transliterator:
         all_caps = _all_caps_word_flags(text)
         i, n, maxlen = 0, len(text), self._maxlen
         while i < n:
-            match = None
-            for length in range(min(maxlen, n - i), 0, -1):
-                key = "".join(folded[i : i + length])
-                if key in self._map:
-                    match = (length, self._map[key])
+            node = self._trie
+            match_length = 0
+            match_dst: str | None = None
+            limit = min(n, i + maxlen)
+            for j in range(i, limit):
+                dead = False
+                for ch in folded[j]:
+                    next_node = node.children.get(ch)
+                    if next_node is None:
+                        dead = True
+                        break
+                    node = next_node
+                if dead:
                     break
-            if match is None:
+                if node.target is not None:
+                    match_length = j - i + 1
+                    match_dst = node.target
+            if match_dst is None:
                 out.append(text[i])
                 i += 1
                 continue
-            length, dst = match
             out.append(
                 _apply_case(
-                    text[i : i + length],
-                    dst,
+                    text[i : i + match_length],
+                    match_dst,
                     all_caps_word=all_caps[i],
                 )
             )
-            i += length
+            i += match_length
         return "".join(out)
 
     def convert(self, text: str) -> str:

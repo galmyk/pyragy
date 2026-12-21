@@ -38,6 +38,16 @@ def test_phrase_exceptions_normalize_whitespace_and_unicode():
     assert t.convert("TÜRKMEN\nBAŞY") == "TÜRKMENBAŞY"
 
 
+def test_trie_matches_longest_rule_with_case_restoration():
+    t = Transliterator([("a", "x"), ("ab", "yz"), ("b", "q")])
+    assert t.convert("ab") == "yz"
+    assert t.convert("Ab") == "Yz"
+    assert t.convert("AB") == "YZ"
+    assert t.convert("abc") == "yzc"
+    assert t.convert("b") == "q"
+    assert Transliterator([("a", "")]).convert("a") == ""
+
+
 def test_all_caps_word_flags_handle_long_words():
     t = Transliterator([("я", "ýa")])
     assert t.convert("Я") == "Ýa"
