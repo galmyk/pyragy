@@ -118,3 +118,12 @@ def test_search_limit():
 def test_best_match():
     assert best_match("mari", ["Mary", "Balkan"]).candidate == "Mary"
     assert best_match("x", []) is None
+
+
+def test_best_match_preserves_search_tie_breaking():
+    assert best_match("abc", ["abd", "ab"]).candidate == "ab"
+    assert best_match("aşgabat", ["aşgabad", "aşgabat"]).candidate == "aşgabat"
+    candidates = ["abd", "ab", "abc", "xyz"]
+    assert (
+        best_match("abc", candidates) == search("abc", candidates, limit=1)[0]
+    )

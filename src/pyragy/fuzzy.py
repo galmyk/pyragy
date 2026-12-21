@@ -167,5 +167,16 @@ def search(
 
 def best_match(query: str, candidates: Iterable[str]) -> Match | None:
     """Return the closest candidate, or ``None`` if there are none."""
-    hits = search(query, candidates, limit=1)
-    return hits[0] if hits else None
+    q = fold(query)
+    best: Match | None = None
+    best_rank: tuple[float, int, str] | None = None
+    for cand in candidates:
+        key = fold(cand)
+        dist = damerau_levenshtein(q, key)
+        score = 1.0 - dist / max(len(q), len(key), 1)
+        match = Match(candidate=cand, score=score, distance=dist)
+        rank = (-score, len(cand), cand)
+        if best_rank is None or rank < best_rank:
+            best = match
+            best_rank = rank
+    return best

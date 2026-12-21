@@ -162,6 +162,16 @@ def test_similarity_invariants(a, b):
         assert score == pytest.approx(1.0 - distance / denominator)
 
 
+@given(
+    st.text(max_size=10),
+    st.lists(st.text(max_size=10), max_size=10),
+)
+def test_best_match_agrees_with_search(query, candidates):
+    expected = pyragy.search(query, candidates, limit=1)
+    expected_match = expected[0] if expected else None
+    assert best_match(query, candidates) == expected_match
+
+
 def test_empty_input_behavior():
     assert pyragy.detect_script("") == UNKNOWN
     for fn in (pyragy.to_latin, pyragy.to_cyrillic, pyragy.to_arabic):
