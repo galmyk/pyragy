@@ -163,12 +163,12 @@ tests/              test suite (round-trips, case, fuzzy, CLI)
 Clone the repository and install the development extras:
 
 ```bash
-pip install -e ".[dev]"
-pytest -q
-pytest --cov --cov-report=term-missing
-ruff check src tests
-ruff format --check src tests
-mypy
+uv sync --extra dev
+uv run pytest -q
+uv run pytest --cov --cov-report=term-missing
+uv run ruff check src tests
+uv run ruff format --check src tests
+uv run mypy
 ```
 
 ### Releasing
