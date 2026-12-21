@@ -88,6 +88,8 @@ def search(
     max_distance:
         Drop hits whose folded edit distance exceeds this.
     """
+    if limit is not None and limit < 0:
+        raise ValueError("limit must be non-negative or None")
     q = fold(query)
     results: list[Match] = []
     for cand in candidates:
