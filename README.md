@@ -88,6 +88,8 @@ True
 >>> index = pyragy.SearchIndex(["Ашгабат", "Мары", "Балкан"])
 >>> index.search("ashgabat")[0].candidate
 'Ашгабат'
+>>> index.best_match("ashgabat").candidate
+'Ашгабат'
 
 ```
 
@@ -158,9 +160,9 @@ Because folding is script-independent, the corpus and the query never
 have to be in the same script. `similarity(a, b)` compares the raw
 strings as given; `folded_similarity(a, b)` compares the same folded
 keys used by `search()`. For repeated searches over a fixed corpus,
-`SearchIndex` pre-folds each candidate once and accepts optional
-frequency weights (`weights=...`) to break ties in favor of common
-words.
+`SearchIndex` pre-folds each candidate once, offers `.search()` and
+`.best_match()` methods, and accepts optional frequency weights
+(`weights=...`) to break ties in favor of common words.
 
 ## Accuracy & guarantees
 
