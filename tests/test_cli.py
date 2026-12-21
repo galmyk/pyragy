@@ -74,6 +74,21 @@ def test_cli_rejects_invalid_search_options(capsys, args, message):
     assert message in err
 
 
+def test_cli_threshold_alias_for_min_score(capsys):
+    assert (
+        main(["search", "aşgabat", "aşgabat", "mary", "--threshold", "0.99"])
+        == 0
+    )
+    assert capsys.readouterr().out == "1.000\t0\taşgabat\n"
+
+
+def test_cli_threshold_alias_is_validated(capsys):
+    with pytest.raises(SystemExit) as exc:
+        main(["search", "a", "a", "--threshold", "2"])
+    assert exc.value.code == 2
+    assert "must be between 0 and 1" in capsys.readouterr().err
+
+
 def test_cli_accepts_boundary_search_options(capsys):
     assert main(["search", "a", "a", "--min-score", "1.0"]) == 0
     assert capsys.readouterr().out == "1.000\t0\ta\n"

@@ -119,8 +119,9 @@ printf 'Ашгабат\nМары\nБалкан\n' | pyragy search ashgabat
 ```
 
 `--from` is auto-detected when omitted; `search` reads candidates from
-positional args or one-per-line on stdin. The same CLI can be invoked
-as `python -m pyragy` when the package is installed.
+positional args or one-per-line on stdin. `search` accepts `--threshold`
+as an alias for `--min-score`. The same CLI can be invoked as
+`python -m pyragy` when the package is installed.
 
 ## How fuzzy search works
 

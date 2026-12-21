@@ -173,7 +173,14 @@ def build_parser() -> argparse.ArgumentParser:
     p_search.add_argument(
         "--max-distance", type=_non_negative_int, default=None
     )
-    p_search.add_argument("--min-score", type=_score, default=0.0)
+    p_search.add_argument(
+        "--min-score",
+        "--threshold",
+        dest="min_score",
+        type=_score,
+        default=0.0,
+        help="minimum similarity score (alias: --threshold)",
+    )
     p_search.set_defaults(func=_cmd_search)
 
     return parser
