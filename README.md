@@ -62,19 +62,27 @@ speaker can correct a single line without reading the engine.
 ## Library usage
 
 ```python
-import pyragy
+>>> import pyragy
+>>> pyragy.detect_script("Салам")
+'cyrl'
+>>> pyragy.to_latin("Түркменистан")
+'Türkmenistan'
+>>> pyragy.to_cyrillic("Aşgabat şäheri")
+'Ашгабат шәхери'
+>>> pyragy.to_arabic("salam")  # EXPERIMENTAL
+'سالام'
+>>> pyragy.convert("Салам", target=pyragy.LATIN)
+'Salam'
 
-pyragy.detect_script("Салам")          # "cyrl"
-pyragy.to_latin("Түркменистан")        # "Türkmenistan"
-pyragy.to_cyrillic("Aşgabat şäheri")   # "Ашгабат шәхери"
-pyragy.to_arabic("salam")              # "سالام"  (EXPERIMENTAL)
-pyragy.convert("Салам", target=pyragy.LATIN)  # "Salam"
+>>> # Cross-script fuzzy search: Latin query, Cyrillic corpus.
+>>> pyragy.search("ashgabat", ["Ашгабат", "Мары", "Балкан"])[0]
+Match(candidate='Ашгабат', score=0.875, distance=1)
 
-# Cross-script fuzzy search: Latin query, Cyrillic corpus.
-pyragy.search("ashgabat", ["Ашгабат", "Мары", "Балкан"])
-# -> [Match(candidate="Ашгабат", score=0.875, distance=1), ...]
+>>> pyragy.fold("Şäher") == pyragy.fold("шәхер")
+True
+>>> pyragy.fold("Şäher")
+'saher'
 
-pyragy.fold("Şäher") == pyragy.fold("шәхер")   # True  ("saher")
 ```
 
 Script codes follow ISO 15924 and are available as `pyragy.LATIN`
@@ -89,13 +97,14 @@ with **longest-match** scanning and automatic **case restoration**
 dictionary**:
 
 ```python
-from pyragy import Transliterator
-from pyragy import tables
+>>> from pyragy import Transliterator, tables
+>>> t = Transliterator(
+...     tables.CYRILLIC_TO_LATIN,
+...     exceptions={"тонна": "tonna"},  # loanword override
+... )
+>>> t.convert("тонна")
+'tonna'
 
-t = Transliterator(
-    tables.CYRILLIC_TO_LATIN,
-    exceptions={"тонна": "tonna"},   # loanword override
-)
 ```
 
 ## Command line

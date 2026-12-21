@@ -54,7 +54,8 @@ where = ["src"]
 pyragy = ["py.typed"]
 
 [tool.pytest.ini_options]
-testpaths = ["tests"]
+testpaths = ["tests", "README.md"]
+addopts = "--doctest-glob=*.md"
 
 [tool.coverage.run]
 branch = true
