@@ -17,6 +17,7 @@ import math
 import sys
 from collections.abc import Iterator
 from contextlib import contextmanager
+from dataclasses import asdict
 from pathlib import Path
 from typing import TextIO
 
@@ -105,14 +106,6 @@ def _read_file(path: Path) -> str:
         return handle.read()
 
 
-def _iter_nonempty_lines(path: Path) -> Iterator[str]:
-    with _open_text(path) as handle:
-        for line in handle:
-            stripped = line.strip()
-            if stripped:
-                yield stripped
-
-
 def _iter_lines(values: list[str], file: Path | None = None) -> Iterator[str]:
     if values:
         yield from " ".join(values).splitlines()
@@ -124,6 +117,13 @@ def _iter_lines(values: list[str], file: Path | None = None) -> Iterator[str]:
         return
     for line in sys.stdin:
         yield line.rstrip("\r\n")
+
+
+def _iter_nonempty_lines(path: Path) -> Iterator[str]:
+    for line in _iter_lines([], path):
+        stripped = line.strip()
+        if stripped:
+            yield stripped
 
 
 def _read_text(values: list[str], file: Path | None = None) -> str:
@@ -195,16 +195,7 @@ def _cmd_search(args: argparse.Namespace) -> int:
         min_score=args.min_score,
     )
     if args.json:
-        _emit(
-            [
-                {
-                    "candidate": hit.candidate,
-                    "score": hit.score,
-                    "distance": hit.distance,
-                }
-                for hit in hits
-            ]
-        )
+        _emit([asdict(hit) for hit in hits])
     else:
         for hit in hits:
             print(f"{hit.score:.3f}\t{hit.distance}\t{hit.candidate}")
