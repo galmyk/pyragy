@@ -73,9 +73,12 @@ class Transliterator:
         case-insensitively; the first rule registered for a given
         (lowercased) source wins, so put specific rules first.
     exceptions:
-        Optional whole-token overrides applied *before* rule scanning,
-        keyed by the lowercased token.  Use this for loanwords and
-        historical spellings that the regular rules would mangle.
+        Optional whole-token or multi-word phrase overrides applied
+        *before* rule scanning, keyed by the lowercased token or phrase.
+        Whitespace between phrase words is matched flexibly, and the
+        longest matching phrase wins.  Use this for loanwords,
+        historical spellings, and proper names that the regular rules
+        would mangle.
     name:
         Human-readable label, used in error messages and ``repr``.
     """
@@ -98,9 +101,22 @@ class Transliterator:
                 continue
             self._map[key] = dst
             self._maxlen = max(self._maxlen, len(key))
-        self._exceptions = {
-            k.lower(): v for k, v in (exceptions or {}).items()
-        }
+        self._exceptions: dict[tuple[str, ...], str] = {}
+        for key, value in (exceptions or {}).items():
+            normalized = unicodedata.normalize("NFC", key)
+            tokens = tuple(
+                self._normalize_token(tok)
+                for tok in self._TOKEN_RE.findall(normalized)
+            )
+            if tokens:
+                self._exceptions[tokens] = value
+        self._max_exception_tokens = max(
+            (len(key) for key in self._exceptions), default=0
+        )
+
+    @staticmethod
+    def _normalize_token(token: str) -> str:
+        return " " if token.isspace() else token.lower()
 
     def __repr__(self) -> str:  # pragma: no cover - cosmetic
         return f"Transliterator(name={self.name!r}, rules={len(self._map)})"
@@ -138,14 +154,28 @@ class Transliterator:
         text = unicodedata.normalize("NFC", text)
         if not self._exceptions:
             return self._convert_segment(text)
-        # Split into word / non-word runs for whole-token exceptions.
-        pieces = []
-        for tok in self._TOKEN_RE.findall(text):
-            override = self._exceptions.get(tok.lower())
-            if override is not None:
-                pieces.append(_apply_case(tok, override))
+        # Split into word/non-word runs for token and phrase exceptions.
+        tokens = self._TOKEN_RE.findall(text)
+        normalized = [self._normalize_token(tok) for tok in tokens]
+        pieces: list[str] = []
+        i, n = 0, len(tokens)
+        while i < n:
+            max_length = min(self._max_exception_tokens, n - i)
+            match: tuple[int, str] | None = None
+            for length in range(max_length, 0, -1):
+                key = tuple(normalized[i : i + length])
+                override = self._exceptions.get(key)
+                if override is not None:
+                    match = (length, override)
+                    break
+            if match is not None:
+                length, override = match
+                span = "".join(tokens[i : i + length])
+                pieces.append(_apply_case(span, override))
+                i += length
             else:
-                pieces.append(self._convert_segment(tok))
+                pieces.append(self._convert_segment(tokens[i]))
+                i += 1
         return "".join(pieces)
 
     # Convenience alias so a Transliterator is callable.

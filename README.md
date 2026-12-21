@@ -93,17 +93,22 @@ and `pyragy.UNKNOWN` (`"unknown"`).
 
 `Transliterator` applies an ordered set of `(source, target)` rules
 with **longest-match** scanning and automatic **case restoration**
-(`Я → Ýa`, `ЯШЫЛ → ÝAŞYL`). It also takes a token-level **exception
-dictionary**:
+(`Я → Ýa`, `ЯШЫЛ → ÝAŞYL`). It also takes a token- and phrase-level
+**exception dictionary**; the longest whole-word phrase wins:
 
 ```python
 >>> from pyragy import Transliterator, tables
 >>> t = Transliterator(
 ...     tables.CYRILLIC_TO_LATIN,
-...     exceptions={"тонна": "tonna"},  # loanword override
+...     exceptions={
+...         "тонна": "tonna",  # loanword override
+...         "түркмен башы": "Türkmenbaşy",  # phrase override
+...     },
 ... )
 >>> t.convert("тонна")
 'tonna'
+>>> t.convert("түркмен башы")
+'Türkmenbaşy'
 
 ```
 

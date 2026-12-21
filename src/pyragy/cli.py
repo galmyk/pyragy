@@ -104,7 +104,7 @@ def _read_text(
         return " ".join(values)
     text = file_text if file_text is not None else sys.stdin.read()
     if strip_newlines:
-        # Strip trailing newlines from piped input; print() adds one back.
+        # Strip trailing newlines; print() adds one back.
         return text.rstrip("\r\n")
     return text
 
