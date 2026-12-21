@@ -197,16 +197,17 @@ keys used by `search()`. For repeated searches over a fixed corpus,
 
 ```
 src/pyragy/
-  _engine.py       longest-match, case-preserving rule engine +
-                   exceptions
-  tables.py        the alphabets and mappings — edit linguistics HERE
+  _engine.py       trie-based longest-match, case-preserving rule
+                   engine + token/phrase exceptions
+  tables.py        alphabets and mappings — edit linguistics HERE
   transliterate.py detect_script / to_latin / to_cyrillic /
-                   to_arabic / convert
-  normalize.py     fold(): canonical cross-script phonetic key
-  fuzzy.py         Damerau-Levenshtein, search(), best_match()
+                   to_arabic / convert + Arabic normalization
+  normalize.py     fold(): cached cross-script phonetic key
+  fuzzy.py         Damerau-Levenshtein, search(), best_match(),
+                   folded_similarity(), SearchIndex
   cli.py           the `pyragy` command
   __main__.py      `python -m pyragy` entry point
-tests/              test suite (round-trips, case, fuzzy, CLI)
+tests/              unit, Hypothesis property, CLI, README doctests
 ```
 
 ## Development
