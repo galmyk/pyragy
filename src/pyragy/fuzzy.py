@@ -22,37 +22,6 @@ from dataclasses import dataclass
 from .normalize import fold
 
 
-def damerau_levenshtein(a: str, b: str) -> int:
-    """Optimal string alignment distance with transpositions."""
-    if a == b:
-        return 0
-    # Keep the row dimension small: memory is O(min(la, lb)).
-    if len(a) < len(b):
-        a, b = b, a
-    la, lb = len(a), len(b)
-    prev_prev: list[int] | None = None
-    prev = list(range(lb + 1))
-    for i in range(1, la + 1):
-        cur = [i] + [0] * lb
-        for j in range(1, lb + 1):
-            cost = 0 if a[i - 1] == b[j - 1] else 1
-            cur[j] = min(
-                prev[j] + 1,  # deletion
-                cur[j - 1] + 1,  # insertion
-                prev[j - 1] + cost,  # substitution
-            )
-            if (
-                prev_prev is not None
-                and j > 1
-                and a[i - 1] == b[j - 2]
-                and a[i - 2] == b[j - 1]
-            ):
-                # transposition
-                cur[j] = min(cur[j], prev_prev[j - 2] + 1)
-        prev_prev, prev = prev, cur
-    return prev[lb]
-
-
 def _damerau_levenshtein_within(
     a: str, b: str, max_distance: int
 ) -> int | None:
@@ -104,6 +73,13 @@ def _damerau_levenshtein_within(
         prev_prev, prev = prev, cur
     result = prev[lb]
     return result if result <= limit else None
+
+
+def damerau_levenshtein(a: str, b: str) -> int:
+    """Optimal string alignment distance with transpositions."""
+    result = _damerau_levenshtein_within(a, b, max(len(a), len(b)))
+    assert result is not None
+    return result
 
 
 def similarity(a: str, b: str) -> float:
