@@ -142,19 +142,20 @@ def _emit(payload: object) -> None:
 def _cmd_convert(args: argparse.Namespace) -> int:
     source: ScriptCode | None = args.from_script
     target: ScriptCode = args.to_script
+
+    def convert_line(line: str) -> str:
+        return convert(line, source=source, target=target)
+
     if args.lines:
         lines = _iter_lines(args.text, args.file)
         if args.json:
-            output = [
-                convert(line, source=source, target=target) for line in lines
-            ]
-            _emit({"lines": output})
+            _emit({"lines": [convert_line(line) for line in lines]})
         else:
             for line in lines:
-                print(convert(line, source=source, target=target))
+                print(convert_line(line))
         return 0
     text = _read_text(args.text, args.file)
-    out = convert(text, source=source, target=target)
+    out = convert_line(text)
     if args.json:
         _emit({"text": out})
     else:
