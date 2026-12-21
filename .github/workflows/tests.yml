@@ -51,7 +51,12 @@ jobs:
         run: uv sync --extra dev --python ${{ matrix.python-version }}
 
       - name: Run tests with coverage
+        if: matrix.python-version == '3.11'
         run: uv run --no-sync pytest --cov --cov-report=term-missing
+
+      - name: Run tests
+        if: matrix.python-version != '3.11'
+        run: uv run --no-sync pytest
 
   build:
     uses: ./.github/workflows/build.yml
