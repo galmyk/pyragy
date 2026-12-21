@@ -49,12 +49,10 @@ _SCRIPT_ALIASES: dict[str, ScriptCode] = {
 }
 
 
-def _resolve_script(name: str | None) -> ScriptCode | None:
-    if name is None:
-        return None
+def _parse_script(name: str) -> ScriptCode:
     key = name.lower()
     if key not in _SCRIPT_ALIASES:
-        raise SystemExit(
+        raise argparse.ArgumentTypeError(
             f"unknown script: {name!r} (use latin/cyrillic/arabic)"
         )
     return _SCRIPT_ALIASES[key]
@@ -114,8 +112,8 @@ def _emit(payload: object) -> None:
 
 
 def _cmd_convert(args: argparse.Namespace) -> int:
-    source = _resolve_script(args.from_script)
-    target = _resolve_script(args.to_script) or LATIN
+    source: ScriptCode | None = args.from_script
+    target: ScriptCode = args.to_script
     if args.lines:
         raw = _read_text(args.text, args.file, strip_newlines=False)
         output = [
@@ -213,13 +211,15 @@ def build_parser() -> argparse.ArgumentParser:
         "--from",
         dest="from_script",
         metavar="SCRIPT",
+        type=_parse_script,
         help="source script (auto-detected if omitted)",
     )
     p_conv.add_argument(
         "--to",
         dest="to_script",
         metavar="SCRIPT",
-        default="latin",
+        type=_parse_script,
+        default=LATIN,
         help="target script (default: latin)",
     )
     p_conv.add_argument(

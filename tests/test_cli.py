@@ -139,9 +139,18 @@ def test_cli_search_no_hits_exits_nonzero(capsys):
     assert capsys.readouterr().out == ""
 
 
-def test_cli_rejects_unknown_script(capsys):
-    with pytest.raises(SystemExit):
-        main(["convert", "--to", "klingon", "Salam"])
+@pytest.mark.parametrize(
+    "args",
+    [
+        ["convert", "--to", "klingon", "Salam"],
+        ["convert", "--from", "klingon", "Salam"],
+    ],
+)
+def test_cli_rejects_unknown_script(capsys, args):
+    with pytest.raises(SystemExit) as exc:
+        main(args)
+    assert exc.value.code == 2
+    assert "unknown script" in capsys.readouterr().err
 
 
 @pytest.mark.parametrize(
