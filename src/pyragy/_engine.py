@@ -96,11 +96,12 @@ class Transliterator:
         self._map: dict[str, str] = {}
         self._maxlen = 1
         for src, dst in rules:
-            key = unicodedata.normalize("NFC", src).lower()
+            normalized = unicodedata.normalize("NFC", src)
+            key = normalized.lower()
+            self._maxlen = max(self._maxlen, len(normalized))
             if key in self._map:  # first registration wins
                 continue
             self._map[key] = dst
-            self._maxlen = max(self._maxlen, len(key))
         self._exceptions: dict[tuple[str, ...], str] = {}
         for key, value in (exceptions or {}).items():
             normalized = unicodedata.normalize("NFC", key)
@@ -123,12 +124,14 @@ class Transliterator:
 
     def _convert_segment(self, text: str) -> str:
         out = []
-        low = text.lower()
+        # Lower per character so length-changing mappings (e.g. İ) do
+        # not shift the indices used to slice the original text.
+        folded = [ch.lower() for ch in text]
         i, n, maxlen = 0, len(text), self._maxlen
         while i < n:
             match = None
             for length in range(min(maxlen, n - i), 0, -1):
-                key = low[i : i + length]
+                key = "".join(folded[i : i + length])
                 if key in self._map:
                     match = (length, self._map[key])
                     break

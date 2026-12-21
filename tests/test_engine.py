@@ -38,6 +38,12 @@ def test_phrase_exceptions_normalize_whitespace_and_unicode():
     assert t.convert("TÜRKMEN\nBAŞY") == "TÜRKMENBAŞY"
 
 
+def test_length_changing_lowercase_does_not_misalign_segments():
+    assert Transliterator([("a", "X")]).convert("İa") == "İX"
+    assert Transliterator([("i", "X")]).convert("İ") == "İ"
+    assert Transliterator([("İ", "X")]).convert("İ") == "X"
+
+
 def test_nfc_normalizes_exception_keys_and_input():
     composed = "й"
     decomposed = unicodedata.normalize("NFD", composed)
