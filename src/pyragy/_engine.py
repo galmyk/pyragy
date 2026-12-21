@@ -15,6 +15,7 @@ Why longest-match?  Turkmen Latin uses digraph-like sequences (``ýa``,
 from __future__ import annotations
 
 import re
+import unicodedata
 from typing import Iterable, Mapping, Tuple
 
 Rule = Tuple[str, str]
@@ -132,6 +133,9 @@ class Transliterator:
 
     def convert(self, text: str) -> str:
         """Transliterate ``text`` using the exception dictionary."""
+        # Normalize first so decomposed input (e.g. Cyrillic "й" as
+        # "и" + combining breve) still matches multi-codepoint rules.
+        text = unicodedata.normalize("NFC", text)
         if not self._exceptions:
             return self._convert_segment(text)
         # Split into word / non-word runs for whole-token exceptions.
