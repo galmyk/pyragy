@@ -202,10 +202,11 @@ ARABIC_TO_LATIN = [
 
 
 # --- Exception dictionary ---------------------------------------------
-# Whole-token overrides for words the rules would otherwise get wrong
-# (loanwords, frozen historical spellings).  Keyed by lowercased
-# source token.
-# Extend freely — this is exactly where domain knowledge lives.
+# Whole-token or multi-word phrase overrides applied before rule
+# scanning, for loanwords, frozen historical spellings, and proper
+# names the rules would otherwise mangle. Keys are lowercased tokens
+# or phrases; whitespace is matched flexibly and the longest phrase
+# wins. Extend freely — this is exactly where domain knowledge lives.
 CYRILLIC_TO_LATIN_EXCEPTIONS: dict[str, str] = {
     # e.g. "тонна": "tonna",  # add real cases as they are confirmed
 }
