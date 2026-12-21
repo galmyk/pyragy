@@ -113,20 +113,26 @@ def _iter_nonempty_lines(path: Path) -> Iterator[str]:
                 yield stripped
 
 
-def _read_text(
-    values: list[str],
-    file: Path | None = None,
-    *,
-    strip_newlines: bool = True,
-) -> str:
+def _iter_lines(values: list[str], file: Path | None = None) -> Iterator[str]:
+    if values:
+        yield from " ".join(values).splitlines()
+        return
+    if file is not None:
+        with _open_text(file) as handle:
+            for line in handle:
+                yield line.rstrip("\r\n")
+        return
+    for line in sys.stdin:
+        yield line.rstrip("\r\n")
+
+
+def _read_text(values: list[str], file: Path | None = None) -> str:
     """Use positional args if given, otherwise a file or stdin."""
     if values:
         return " ".join(values)
     text = _read_file(file) if file is not None else sys.stdin.read()
-    if strip_newlines:
-        # Strip trailing newlines; print() adds one back.
-        return text.rstrip("\r\n")
-    return text
+    # Strip trailing newlines; print() adds one back.
+    return text.rstrip("\r\n")
 
 
 def _emit(payload: object) -> None:
@@ -137,16 +143,15 @@ def _cmd_convert(args: argparse.Namespace) -> int:
     source: ScriptCode | None = args.from_script
     target: ScriptCode = args.to_script
     if args.lines:
-        raw = _read_text(args.text, args.file, strip_newlines=False)
-        output = [
-            convert(line, source=source, target=target)
-            for line in raw.splitlines()
-        ]
+        lines = _iter_lines(args.text, args.file)
         if args.json:
+            output = [
+                convert(line, source=source, target=target) for line in lines
+            ]
             _emit({"lines": output})
         else:
-            for line in output:
-                print(line)
+            for line in lines:
+                print(convert(line, source=source, target=target))
         return 0
     text = _read_text(args.text, args.file)
     out = convert(text, source=source, target=target)

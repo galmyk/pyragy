@@ -137,6 +137,7 @@ def test_cli_rejects_file_with_positional_input(
     "argv",
     [
         ["convert", "--file", "{path}"],
+        ["convert", "--lines", "--file", "{path}"],
         ["search", "a", "--file", "{path}"],
     ],
 )
