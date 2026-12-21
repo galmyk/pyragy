@@ -29,7 +29,6 @@ _FOLD = {
     "ž": "z",
     "ň": "n",
     "ý": "y",
-    "w": "w",
     "’": "",
     "'": "",
     "`": "",
@@ -37,7 +36,12 @@ _FOLD = {
 
 
 @lru_cache(maxsize=4096)
-def _fold_cached(text: str) -> str:
+def fold(text: str) -> str:
+    """Return a lowercase, diacritic-free, cross-script search key.
+
+    Results use a bounded LRU cache; ``cache_info()`` and
+    ``cache_clear()`` are available on this function.
+    """
     # Convert every non-Latin character, not just the dominant script,
     # so mixed-script input folds consistently.  Both transliterators
     # leave characters outside their source script untouched.
@@ -54,8 +58,3 @@ def _fold_cached(text: str) -> str:
             out.append(" ")
         # everything else (punctuation) is dropped
     return "".join(out)
-
-
-def fold(text: str) -> str:
-    """Return a lowercase, diacritic-free, cross-script search key."""
-    return _fold_cached(text)

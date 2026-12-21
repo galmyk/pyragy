@@ -72,14 +72,12 @@ def test_folded_similarity_matches_search_score():
 
 
 def test_fold_uses_bounded_lru_cache():
-    from pyragy.normalize import _fold_cached
-
-    _fold_cached.cache_clear()
+    fold.cache_clear()
     assert pyragy.fold("Şäher") == "saher"
-    info = _fold_cached.cache_info()
+    info = fold.cache_info()
     assert (info.hits, info.misses) == (0, 1)
     assert pyragy.fold("Şäher") == "saher"
-    info = _fold_cached.cache_info()
+    info = fold.cache_info()
     assert (info.hits, info.misses) == (1, 1)
     assert info.maxsize is not None and info.maxsize > 0
 
