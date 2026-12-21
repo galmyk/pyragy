@@ -13,7 +13,9 @@ It is the right key for *forgiving search*, not for display.
 
 from __future__ import annotations
 
-from .transliterate import LATIN, UNKNOWN, detect_script, to_latin
+import unicodedata
+
+from .transliterate import ARABIC, CYRILLIC, to_latin
 
 # Latin -> loose ASCII fold.  Single-char targets keep the key short
 # and make soft/hard variants (ş~s, ç~c) collide, as fuzzy search wants.
@@ -35,11 +37,12 @@ _FOLD = {
 
 def fold(text: str) -> str:
     """Return a lowercase, diacritic-free, cross-script search key."""
-    script = detect_script(text)
-    latin = (
-        text if script in (LATIN, UNKNOWN)
-        else to_latin(text, source=script)
-    )
+    # Convert every non-Latin character, not just the dominant script,
+    # so mixed-script input folds consistently.  Both transliterators
+    # leave characters outside their source script untouched.
+    latin = to_latin(text, source=ARABIC)
+    latin = to_latin(latin, source=CYRILLIC)
+    latin = unicodedata.normalize("NFC", latin)
     out = []
     for ch in latin.lower():
         if ch in _FOLD:
