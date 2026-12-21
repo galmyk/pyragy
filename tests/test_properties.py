@@ -172,6 +172,14 @@ def test_best_match_agrees_with_search(query, candidates):
     assert best_match(query, candidates) == expected_match
 
 
+@given(st.text(max_size=20), st.text(max_size=20))
+def test_folded_similarity_matches_folded_keys(a, b):
+    score = pyragy.folded_similarity(a, b)
+    assert score == similarity(pyragy.fold(a), pyragy.fold(b))
+    assert 0.0 <= score <= 1.0
+    assert score == pytest.approx(pyragy.folded_similarity(b, a))
+
+
 def test_empty_input_behavior():
     assert pyragy.detect_script("") == UNKNOWN
     for fn in (pyragy.to_latin, pyragy.to_cyrillic, pyragy.to_arabic):

@@ -62,6 +62,15 @@ def test_similarity_bounds():
     assert 0.0 <= similarity("abc", "xyz") <= 1.0
 
 
+def test_folded_similarity_matches_search_score():
+    raw = similarity("ashgabat", "Ашгабат")
+    folded = pyragy.folded_similarity("ashgabat", "Ашгабат")
+    match = search("ashgabat", ["Ашгабат"])[0]
+    assert folded == match.score == 0.875
+    assert raw < folded
+    assert pyragy.folded_similarity("abc", "abc") == 1.0
+
+
 def test_fold_collapses_diacritics_and_scripts():
     assert fold("Şäher") == fold("шәхер")
     assert fold("Aşgabat") == "asgabat"

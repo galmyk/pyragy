@@ -106,11 +106,21 @@ def _damerau_levenshtein_within(
 
 
 def similarity(a: str, b: str) -> float:
-    """Normalized similarity in ``[0, 1]`` based on edit distance."""
+    """Normalized similarity in ``[0, 1]`` for the raw strings.
+
+    This compares ``a`` and ``b`` exactly as given.  Use
+    :func:`folded_similarity` for the script-independent comparison
+    used by :func:`search`.
+    """
     if not a and not b:
         return 1.0
     dist = damerau_levenshtein(a, b)
     return 1.0 - dist / max(len(a), len(b))
+
+
+def folded_similarity(a: str, b: str) -> float:
+    """Similarity of the folded keys used by :func:`search`."""
+    return similarity(fold(a), fold(b))
 
 
 @dataclass(frozen=True)

@@ -82,6 +82,8 @@ Match(candidate='Ашгабат', score=0.875, distance=1)
 True
 >>> pyragy.fold("Şäher")
 'saher'
+>>> pyragy.folded_similarity("ashgabat", "Ашгабат")
+0.875
 
 ```
 
@@ -149,7 +151,9 @@ be invoked as `python -m pyragy` when the package is installed.
    Turkmen typing slips: a missing diacritic and a swapped neighbour.
 
 Because folding is script-independent, the corpus and the query never
-have to be in the same script.
+have to be in the same script. `similarity(a, b)` compares the raw
+strings as given; `folded_similarity(a, b)` compares the same folded
+keys used by `search()`.
 
 ## Accuracy & guarantees
 

@@ -20,7 +20,14 @@ from __future__ import annotations
 from importlib.metadata import PackageNotFoundError, version
 
 from ._engine import Transliterator
-from .fuzzy import Match, best_match, damerau_levenshtein, search, similarity
+from .fuzzy import (
+    Match,
+    best_match,
+    damerau_levenshtein,
+    folded_similarity,
+    search,
+    similarity,
+)
 from .normalize import fold
 from .transliterate import (
     ARABIC,
@@ -54,6 +61,7 @@ __all__ = [
     "damerau_levenshtein",
     "detect_script",
     "fold",
+    "folded_similarity",
     "search",
     "similarity",
     "to_arabic",
