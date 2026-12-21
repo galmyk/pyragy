@@ -115,13 +115,16 @@ pyragy convert --from latin --to cyrillic "Salam" # Салам
 pyragy detect "Салам"                             # cyrl
 pyragy fold "Şäher"                               # saher
 printf 'Ашгабат\nМары\nБалкан\n' | pyragy search ashgabat
-# 0.875   1   Ашгабат
+# tab-separated: score, distance, candidate
+# 0.875	1	Ашгабат
 pyragy convert --to latin --file names.txt --lines  # one result per line
 pyragy search ashgabat Ашгабат Мары --json
 ```
 
 `--from` is auto-detected when omitted; `search` reads candidates from
-positional args, `--file`, or one-per-line on stdin. `convert`,
+positional args, `--file`, or one-per-line on stdin. By default,
+`search` prints tab-separated `score`, `distance`, and `candidate`
+columns; use `--json` for structured output. `convert`,
 `detect`, `fold`, and `search` accept `--file` and `--json`; `convert`
 also accepts `--lines` for line-oriented batch conversion. `search`
 accepts `--threshold` as an alias for `--min-score`. The same CLI can
