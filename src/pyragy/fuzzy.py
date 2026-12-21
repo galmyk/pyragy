@@ -133,6 +133,13 @@ class Match:
     distance: int
 
 
+def _build_match(
+    query_key: str, candidate: str, candidate_key: str, distance: int
+) -> Match:
+    score = 1.0 - distance / max(len(query_key), len(candidate_key), 1)
+    return Match(candidate=candidate, score=score, distance=distance)
+
+
 class SearchIndex:
     """Pre-folded candidate corpus for repeated fuzzy searches.
 
@@ -197,10 +204,9 @@ class SearchIndex:
                 dist = bounded
             else:
                 dist = damerau_levenshtein(q, key)
-            score = 1.0 - dist / max(len(q), len(key), 1)
-            if score < min_score:
+            match = _build_match(q, candidate, key, dist)
+            if match.score < min_score:
                 continue
-            match = Match(candidate=candidate, score=score, distance=dist)
             ranked.append((match, weight))
         # Score first; ties: weight, shorter original, then text.
         ranked.sort(
@@ -214,6 +220,20 @@ class SearchIndex:
         if limit is not None:
             ranked = ranked[:limit]
         return [match for match, _ in ranked]
+
+    def best_match(self, query: str) -> Match | None:
+        """Return the closest indexed candidate, or ``None`` if empty."""
+        q = fold(query)
+        best: Match | None = None
+        best_rank: tuple[float, float, int, str] | None = None
+        for candidate, key, weight in self._entries:
+            dist = damerau_levenshtein(q, key)
+            match = _build_match(q, candidate, key, dist)
+            rank = (-match.score, -weight, len(candidate), candidate)
+            if best_rank is None or rank < best_rank:
+                best = match
+                best_rank = rank
+        return best
 
 
 def search(
@@ -247,16 +267,4 @@ def search(
 
 def best_match(query: str, candidates: Iterable[str]) -> Match | None:
     """Return the closest candidate, or ``None`` if there are none."""
-    q = fold(query)
-    best: Match | None = None
-    best_rank: tuple[float, int, str] | None = None
-    for cand in candidates:
-        key = fold(cand)
-        dist = damerau_levenshtein(q, key)
-        score = 1.0 - dist / max(len(q), len(key), 1)
-        match = Match(candidate=cand, score=score, distance=dist)
-        rank = (-score, len(cand), cand)
-        if best_rank is None or rank < best_rank:
-            best = match
-            best_rank = rank
-    return best
+    return SearchIndex(candidates).best_match(query)

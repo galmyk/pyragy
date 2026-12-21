@@ -170,6 +170,8 @@ def test_best_match_agrees_with_search(query, candidates):
     expected = pyragy.search(query, candidates, limit=1)
     expected_match = expected[0] if expected else None
     assert best_match(query, candidates) == expected_match
+    index = pyragy.SearchIndex(candidates)
+    assert index.best_match(query) == expected_match
 
 
 @given(st.text(max_size=20), st.text(max_size=20))

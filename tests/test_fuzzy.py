@@ -174,6 +174,19 @@ def test_search_index_weights_break_ties():
     assert default_weight[0].candidate == "aşgabat"
 
 
+def test_search_index_best_match_matches_search():
+    candidates = ["asgabat", "aşgabat", "mary"]
+    index = pyragy.SearchIndex(candidates)
+    for query in ("ashgabat", "mary", "zzzz"):
+        expected = index.search(query, limit=1)
+        assert index.best_match(query) == (expected[0] if expected else None)
+
+    weighted = pyragy.SearchIndex(
+        candidates, weights={"aşgabat": 10, "asgabat": 1}
+    )
+    assert weighted.best_match("ashgabat").candidate == "aşgabat"
+
+
 def test_search_index_rejects_invalid_weights():
     with pytest.raises(ValueError):
         pyragy.SearchIndex(["a", "b"], weights=[1])
