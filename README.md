@@ -228,15 +228,14 @@ To publish a release, bump `version` in `pyproject.toml` and push a
 matching annotated tag whose body lists the changes, for example:
 
 ```bash
-git tag -a v0.2.0 -m "pyragy 0.2.0
+git tag -a vX.Y.Z -m "pyragy X.Y.Z
 
 Added:
-- Cross-script folding
-- NFC normalization before transliteration
+- Brief summary of new features
 
 Changed:
-- Optimized damerau_levenshtein memory usage"
-git push origin v0.2.0
+- Brief summary of changes"
+git push origin vX.Y.Z
 ```
 
 The tag-triggered workflow builds the distributions, checks them with
