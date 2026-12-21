@@ -259,6 +259,16 @@ def test_cli_empty_input(
     assert capsys.readouterr().out == ""
 
 
+def test_cli_search_help(capsys: pytest.CaptureFixture[str]) -> None:
+    with pytest.raises(SystemExit) as exc:
+        main(["search", "--help"])
+    assert exc.value.code == 0
+    out = capsys.readouterr().out
+    assert "query text" in out
+    assert "--max-distance" in out
+    assert "maximum folded edit distance" in out
+
+
 def test_cli_missing_subcommand_and_version(
     capsys: pytest.CaptureFixture[str],
 ) -> None:

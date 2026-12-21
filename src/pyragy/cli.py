@@ -249,16 +249,18 @@ def build_parser() -> argparse.ArgumentParser:
 
     p_det = sub.add_parser("detect", help="detect the script of some text")
     _add_input_options(p_det)
-    p_det.add_argument("text", nargs="*")
+    p_det.add_argument("text", nargs="*", help="text (or read from stdin)")
     p_det.set_defaults(func=_cmd_detect)
 
     p_fold = sub.add_parser("fold", help="show the canonical fuzzy-search key")
     _add_input_options(p_fold)
-    p_fold.add_argument("text", nargs="*")
+    p_fold.add_argument(
+        "text", nargs="*", help="text to fold (or read from stdin)"
+    )
     p_fold.set_defaults(func=_cmd_fold)
 
     p_search = sub.add_parser("search", help="cross-script fuzzy search")
-    p_search.add_argument("query")
+    p_search.add_argument("query", help="query text")
     p_search.add_argument(
         "candidates", nargs="*", help="candidates (or one per line on stdin)"
     )
@@ -269,9 +271,17 @@ def build_parser() -> argparse.ArgumentParser:
         help="read candidates one per line from a file",
     )
     p_search.add_argument("--json", action="store_true", help="output JSON")
-    p_search.add_argument("--limit", type=_non_negative_int, default=10)
     p_search.add_argument(
-        "--max-distance", type=_non_negative_int, default=None
+        "--limit",
+        type=_non_negative_int,
+        default=10,
+        help="maximum number of matches to return (default: 10)",
+    )
+    p_search.add_argument(
+        "--max-distance",
+        type=_non_negative_int,
+        default=None,
+        help="maximum folded edit distance",
     )
     p_search.add_argument(
         "--min-score",
