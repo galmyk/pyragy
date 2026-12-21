@@ -1,3 +1,4 @@
+import unicodedata
 from typing import cast, get_args
 
 import pytest
@@ -139,6 +140,14 @@ def test_convert_same_script_is_noop():
         "Салам", source=CYRILLIC, target=CYRILLIC
     ) == "Салам"
     assert pyragy.convert("123 !!!") == "123 !!!"
+
+
+def test_convert_normalizes_decomposed_input():
+    decomposed_cyrillic = unicodedata.normalize("NFD", "й")
+    assert decomposed_cyrillic != "й"
+    assert pyragy.to_latin(decomposed_cyrillic) == "ý"
+    decomposed_latin = unicodedata.normalize("NFD", "Ýaşyl")
+    assert pyragy.to_cyrillic(decomposed_latin) == "Яшыл"
 
 
 def test_convert_rejects_unknown_target():

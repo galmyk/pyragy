@@ -1,3 +1,7 @@
+import unicodedata
+
+import pytest
+
 import pyragy
 from pyragy.fuzzy import best_match, damerau_levenshtein, search, similarity
 from pyragy.normalize import fold
@@ -10,6 +14,9 @@ def test_damerau_levenshtein():
     assert damerau_levenshtein("ab", "ba") == 1         # transposition
     assert damerau_levenshtein("abc", "ab") == 1        # deletion
     assert damerau_levenshtein("kitten", "sitting") == 3
+    # Swapping arguments must not change the distance.
+    assert damerau_levenshtein("ab", "abc") == 1
+    assert damerau_levenshtein("a" * 40, "a" * 38 + "bc") == 2
 
 
 def test_similarity_bounds():
@@ -30,6 +37,12 @@ def test_fold_preserves_spaces_and_drops_punctuation():
     assert fold("  Şäher  ") == "  saher  "
     assert fold("’") == ""
     assert fold("...") == ""
+
+
+def test_fold_handles_mixed_scripts_and_decomposed_unicode():
+    assert fold("Salam Салам") == "salam salam"
+    nfd_sheher = unicodedata.normalize("NFD", "Şäher")
+    assert fold(nfd_sheher) == "saher"
 
 
 def test_search_ranks_exact_first():
@@ -57,6 +70,8 @@ def test_search_limit():
     assert len(search("a", cands, limit=2)) == 2
     assert len(search("a", cands, limit=None)) == 3
     assert search("a", cands, limit=0) == []
+    with pytest.raises(ValueError):
+        search("a", cands, limit=-1)
 
 
 def test_best_match():
