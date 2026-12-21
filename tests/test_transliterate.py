@@ -181,3 +181,23 @@ def test_convert_normalizes_decomposed_input():
 def test_convert_rejects_unknown_target():
     with pytest.raises(ValueError):
         pyragy.convert("Salam", target=cast(ScriptCode, "bogus"))
+
+
+@pytest.mark.parametrize(
+    "source,target",
+    [
+        (cast(ScriptCode, "bogus"), cast(ScriptCode, "bogus")),
+        (cast(ScriptCode, "bogus"), LATIN),
+        (LATIN, cast(ScriptCode, "bogus")),
+        (UNKNOWN, UNKNOWN),
+        (LATIN, UNKNOWN),
+        (cast(ScriptCode, ""), LATIN),
+    ],
+)
+def test_convert_validates_scripts_up_front(source, target):
+    with pytest.raises(ValueError):
+        pyragy.convert("Salam", source=source, target=target)
+
+
+def test_convert_with_unknown_source_returns_text_unchanged():
+    assert pyragy.convert("Салам", source=UNKNOWN, target=LATIN) == "Салам"

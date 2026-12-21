@@ -11,7 +11,7 @@ Public entry points::
 
 from __future__ import annotations
 
-from typing import Literal, cast
+from typing import Literal
 
 from . import tables
 from ._engine import Transliterator
@@ -132,6 +132,19 @@ def detect_script(text: str) -> ScriptCode:
 
 
 # --- Conversion -------------------------------------------------------
+_KNOWN_SCRIPTS = (LATIN, CYRILLIC, ARABIC, UNKNOWN)
+
+
+def _validate_script(name: str, parameter: str) -> ScriptCode:
+    normalized = name.lower()
+    if normalized not in _KNOWN_SCRIPTS:
+        raise ValueError(
+            f"invalid {parameter} script: {name!r} "
+            "(expected latn, cyrl, arab, or unknown)"
+        )
+    return normalized
+
+
 def convert(
     text: str, *, source: ScriptCode | None = None, target: ScriptCode = LATIN
 ) -> str:
@@ -140,9 +153,15 @@ def convert(
     ``source`` is auto-detected when omitted.
     Pairs without a direct table are routed through
     Latin (e.g. Cyrillic -> Arabic = Cyrillic -> Latin -> Arabic).
+    Raises ``ValueError`` for unknown script codes and for an
+    ``unknown`` target.
     """
-    src = cast(ScriptCode, (source or detect_script(text)).lower())
-    tgt = cast(ScriptCode, target.lower())
+    src = _validate_script(
+        source if source is not None else detect_script(text), "source"
+    )
+    tgt = _validate_script(target, "target")
+    if tgt == UNKNOWN:
+        raise ValueError("target script cannot be 'unknown'")
     if src in (tgt, UNKNOWN):
         return text
 
