@@ -167,13 +167,24 @@ keys used by `search()`. For repeated searches over a fixed corpus,
 ## Accuracy & guarantees
 
 - **Latin → Cyrillic → Latin** is loss-less for native Turkmen
-  orthography *except* `ýe`, which maps to Cyrillic `е` and returns as
-  `e` (`ýer → ер → er`). Cyrillic `е` already spells plain `e`, so the
-  reverse direction cannot be disambiguated by a static table.
-- **Cyrillic → Latin → Cyrillic** is loss-less *except* for letters
-  that exist only for Russian loanwords — `ц щ ъ ь э` — which
-  intentionally collapse. These points are flagged inline in
-  `tables.py`.
+  orthography *except* for these documented ambiguities:
+  - `ýe` maps to Cyrillic `е` and returns as `e` (`ýer → ер → er`).
+    Cyrillic `е` already spells plain `e`, so the reverse direction
+    cannot be disambiguated by a static table.
+  - Standalone all-caps iotated digraphs (`ÝA`, `ÝO`, `ÝU`) collapse
+    to one Cyrillic letter (`Я`, `Ё`, `Ю`) and return title-cased as
+    `Ýa`, `Ýo`, `Ýu`, because a single-letter Cyrillic word is treated
+    as title-case rather than all-caps.
+  - Mixed casing inside a single digraph (for example `ýA`) follows the
+    rule's case-restoration behavior rather than preserving per-letter
+    casing.
+- **Cyrillic → Latin → Cyrillic** is loss-less for native orthography
+  *except* for:
+  - Letters that exist only for Russian loanwords — `ц щ ъ ь э` —
+    which intentionally collapse (flagged inline in `tables.py`).
+  - Non-native `й` + vowel sequences (`йа`, `йо`, `йу`, `йе`), which
+    become `ýa`, `ýo`, `ýu`, `ýe` and return as the single iotated
+    letters `я`, `ё`, `ю`, `е`.
 - **Perso-Arabic is EXPERIMENTAL.** Turkmen Arabic omits/encodes
   vowels in ways no static table fully captures, and several letters
   (`ث س ص` ≈ `s`) collapse on the way back. Before lookup, Arabic input
