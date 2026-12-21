@@ -140,6 +140,15 @@ def _build_match(
     return Match(candidate=candidate, score=score, distance=distance)
 
 
+def _rank_key(match: Match, weight: float) -> tuple[float, float, int, str]:
+    return (
+        -match.score,
+        -weight,
+        len(match.candidate),
+        match.candidate,
+    )
+
+
 def _rank_entries(
     query: str,
     entries: Iterable[tuple[str, str, float]],
@@ -165,14 +174,7 @@ def _rank_entries(
             continue
         ranked.append((match, weight))
     # Score first; ties: weight, shorter original, then text.
-    ranked.sort(
-        key=lambda item: (
-            -item[0].score,
-            -item[1],
-            len(item[0].candidate),
-            item[0].candidate,
-        )
-    )
+    ranked.sort(key=lambda item: _rank_key(item[0], item[1]))
     if limit is not None:
         ranked = ranked[:limit]
     return [match for match, _ in ranked]
@@ -187,7 +189,7 @@ def _best_match_entries(
     for candidate, key, weight in entries:
         dist = damerau_levenshtein(q, key)
         match = _build_match(q, candidate, key, dist)
-        rank = (-match.score, -weight, len(candidate), candidate)
+        rank = _rank_key(match, weight)
         if best_rank is None or rank < best_rank:
             best = match
             best_rank = rank
