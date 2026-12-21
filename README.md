@@ -163,9 +163,11 @@ have to be in the same script.
   `tables.py`.
 - **Perso-Arabic is EXPERIMENTAL.** Turkmen Arabic omits/encodes
   vowels in ways no static table fully captures, and several letters
-  (`ث س ص` ≈ `s`) collapse on the way back. The table is a *starting
-  point for native-speaker review*, not an authority. It is excluded
-  from the round-trip guarantees.
+  (`ث س ص` ≈ `s`) collapse on the way back. Before lookup, Arabic input
+  is normalized: harakat and tatweel are stripped, presentation forms
+  are decomposed, and common variants (`ي`/`ى`→`ی`, `ک`→`ك`) are
+  unified. The table is a *starting point for native-speaker review*,
+  not an authority. It is excluded from the round-trip guarantees.
 
 ## Project layout
 

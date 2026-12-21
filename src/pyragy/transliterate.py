@@ -11,6 +11,7 @@ Public entry points::
 
 from __future__ import annotations
 
+import unicodedata
 from typing import Literal
 
 from . import tables
@@ -77,6 +78,7 @@ _CYRILLIC_RANGES = (
 _ARABIC_RANGES = (
     (0x0600, 0x06FF),  # Arabic
     (0x0750, 0x077F),  # Arabic Supplement
+    (0x0870, 0x089F),  # Arabic Extended-B
     (0x08A0, 0x08FF),  # Arabic Extended-A
     (0xFB50, 0xFDFF),  # Arabic Presentation Forms-A
     (0xFE70, 0xFEFF),  # Arabic Presentation Forms-B
@@ -84,9 +86,34 @@ _ARABIC_RANGES = (
 
 _OTHER = "other"
 
+# Unify common Persian/Arabic letter variants before table lookup.
+_ARABIC_VARIANTS = str.maketrans(
+    {
+        "\u064a": "\u06cc",  # ARABIC YEH -> FARSI YEH
+        "\u0649": "\u06cc",  # ALEF MAKSURA -> FARSI YEH
+        "\u06a9": "\u0643",  # KEHEH -> ARABIC KAF
+    }
+)
+
 
 def _in_ranges(code: int, ranges: tuple[tuple[int, int], ...]) -> bool:
     return any(start <= code <= end for start, end in ranges)
+
+
+def _normalize_arabic(text: str) -> str:
+    """Normalize Arabic-script input before transliteration lookup."""
+    text = unicodedata.normalize("NFKC", text)
+    out = []
+    for ch in text:
+        if ch == "\u0640":
+            continue
+        code = ord(ch)
+        if unicodedata.category(ch).startswith("M") and _in_ranges(
+            code, _ARABIC_RANGES
+        ):
+            continue
+        out.append(ch)
+    return "".join(out).translate(_ARABIC_VARIANTS)
 
 
 def _classify_char(ch: str) -> str | None:
@@ -164,6 +191,8 @@ def convert(
         raise ValueError("target script cannot be 'unknown'")
     if src in (tgt, UNKNOWN):
         return text
+    if src == ARABIC:
+        text = _normalize_arabic(text)
 
     if (src, tgt) in _DIRECT:
         return _DIRECT[(src, tgt)].convert(text)

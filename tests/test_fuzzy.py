@@ -45,6 +45,11 @@ def test_fold_handles_mixed_scripts_and_decomposed_unicode():
     assert fold(nfd_sheher) == "saher"
 
 
+def test_fold_normalizes_arabic_variants_and_marks():
+    assert fold("سَـلَام") == fold("سلام") == "slam"
+    assert fold("يدي") == fold("یدی")
+
+
 def test_search_ranks_exact_first():
     cands = ["Aşgabat", "Mary", "Balkan", "Daşoguz"]
     hits = search("ashgabat", cands)

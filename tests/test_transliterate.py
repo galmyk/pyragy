@@ -142,6 +142,35 @@ def test_exception_dictionary():
     assert t.convert("ABC") == "KEEP"  # all-caps
 
 
+@pytest.mark.parametrize(
+    "arabic,latin",
+    [
+        ("سَلام", "slam"),
+        ("سَـلَام", "slam"),
+        ("سلامـ", "slam"),
+        ("يدي", "ydy"),
+        ("یدی", "ydy"),
+        ("ى", "y"),
+        ("کتاب", "ktab"),
+        ("كتاب", "ktab"),
+        ("ﺳﻼﻡ", "slam"),
+    ],
+)
+def test_arabic_normalization_before_transliteration(arabic, latin):
+    assert pyragy.to_latin(arabic) == latin
+
+
+def test_arabic_strips_harakat_and_tatweel():
+    marked = "\u0633\u064e\u0640\u0644\u064f\u0627\u0645\u064c"
+    assert pyragy.to_latin(marked) == "slam"
+
+
+def test_arabic_normalization_applies_on_pivot_route():
+    marked = pyragy.convert("سَلام", source=ARABIC, target=CYRILLIC)
+    plain = pyragy.convert("سلام", source=ARABIC, target=CYRILLIC)
+    assert marked == plain
+
+
 def test_arabic_is_experimental_but_runs():
     # Experimental: just assert it produces Arabic-script output
     # without crashing.
