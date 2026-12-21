@@ -190,6 +190,32 @@ def test_cli_accepts_boundary_search_options(capsys):
     assert capsys.readouterr().out == ""
 
 
+def test_cli_empty_input(monkeypatch, capsys):
+    _stdin(monkeypatch, "")
+    assert main(["convert"]) == 0
+    assert capsys.readouterr().out == "\n"
+    _stdin(monkeypatch, "")
+    assert main(["detect"]) == 0
+    assert capsys.readouterr().out == "unknown\n"
+    _stdin(monkeypatch, "")
+    assert main(["fold"]) == 0
+    assert capsys.readouterr().out == "\n"
+    _stdin(monkeypatch, "")
+    assert main(["search", "a"]) == 1
+    assert capsys.readouterr().out == ""
+
+
+def test_cli_missing_subcommand_and_version(capsys):
+    with pytest.raises(SystemExit) as exc:
+        main([])
+    assert exc.value.code == 2
+    capsys.readouterr()
+    with pytest.raises(SystemExit) as exc:
+        main(["--version"])
+    assert exc.value.code == 0
+    assert capsys.readouterr().out.startswith("pyragy ")
+
+
 def test_cli_runs_as_script_and_module():
     cli = Path(__file__).resolve().parents[1] / "src" / "pyragy" / "cli.py"
     direct = subprocess.run(
