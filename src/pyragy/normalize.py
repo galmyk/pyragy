@@ -14,6 +14,7 @@ It is the right key for *forgiving search*, not for display.
 from __future__ import annotations
 
 import unicodedata
+from functools import lru_cache
 
 from .transliterate import ARABIC, CYRILLIC, to_latin
 
@@ -35,8 +36,8 @@ _FOLD = {
 }
 
 
-def fold(text: str) -> str:
-    """Return a lowercase, diacritic-free, cross-script search key."""
+@lru_cache(maxsize=4096)
+def _fold_cached(text: str) -> str:
     # Convert every non-Latin character, not just the dominant script,
     # so mixed-script input folds consistently.  Both transliterators
     # leave characters outside their source script untouched.
@@ -53,3 +54,8 @@ def fold(text: str) -> str:
             out.append(" ")
         # everything else (punctuation) is dropped
     return "".join(out)
+
+
+def fold(text: str) -> str:
+    """Return a lowercase, diacritic-free, cross-script search key."""
+    return _fold_cached(text)
