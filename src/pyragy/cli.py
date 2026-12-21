@@ -16,7 +16,9 @@ import json
 import math
 import sys
 from collections.abc import Iterator
+from contextlib import contextmanager
 from pathlib import Path
+from typing import TextIO
 
 # Allow running this file directly (``python src/pyragy/cli.py``) and
 # through the installed entry point or ``python -m pyragy``.
@@ -87,27 +89,28 @@ class _InputError(Exception):
     pass
 
 
-def _read_file(path: Path) -> str:
+@contextmanager
+def _open_text(path: Path) -> Iterator[TextIO]:
     try:
         with path.open(encoding="utf-8") as handle:
-            return handle.read()
+            yield handle
     except OSError as exc:
         raise _InputError(
             f"can't open {str(path)!r}: {exc.strerror}"
         ) from None
+
+
+def _read_file(path: Path) -> str:
+    with _open_text(path) as handle:
+        return handle.read()
 
 
 def _iter_nonempty_lines(path: Path) -> Iterator[str]:
-    try:
-        with path.open(encoding="utf-8") as handle:
-            for line in handle:
-                stripped = line.strip()
-                if stripped:
-                    yield stripped
-    except OSError as exc:
-        raise _InputError(
-            f"can't open {str(path)!r}: {exc.strerror}"
-        ) from None
+    with _open_text(path) as handle:
+        for line in handle:
+            stripped = line.strip()
+            if stripped:
+                yield stripped
 
 
 def _read_text(
