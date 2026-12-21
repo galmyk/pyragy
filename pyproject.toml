@@ -43,6 +43,9 @@ Issues = "https://github.com/galmyk/pyragy/issues"
 [tool.setuptools.packages.find]
 where = ["src"]
 
+[tool.setuptools.package-data]
+pyragy = ["py.typed"]
+
 [tool.setuptools.dynamic]
 version = {attr = "pyragy.__version__"}
 
