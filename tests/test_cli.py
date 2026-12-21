@@ -52,6 +52,37 @@ def test_cli_rejects_unknown_script(capsys):
         main(["convert", "--to", "klingon", "Salam"])
 
 
+@pytest.mark.parametrize(
+    "args,message",
+    [
+        (["--limit", "-1"], "must be non-negative"),
+        (["--limit", "abc"], "invalid int value"),
+        (["--max-distance", "-1"], "must be non-negative"),
+        (["--max-distance", "abc"], "invalid int value"),
+        (["--min-score", "-0.1"], "must be between 0 and 1"),
+        (["--min-score", "1.1"], "must be between 0 and 1"),
+        (["--min-score", "nan"], "must be between 0 and 1"),
+        (["--min-score", "inf"], "must be between 0 and 1"),
+        (["--min-score", "abc"], "invalid float value"),
+    ],
+)
+def test_cli_rejects_invalid_search_options(capsys, args, message):
+    with pytest.raises(SystemExit) as exc:
+        main(["search", "a", "a", *args])
+    assert exc.value.code == 2
+    err = capsys.readouterr().err
+    assert message in err
+
+
+def test_cli_accepts_boundary_search_options(capsys):
+    assert main(["search", "a", "a", "--min-score", "1.0"]) == 0
+    assert capsys.readouterr().out == "1.000\t0\ta\n"
+    assert main(["search", "a", "b", "--max-distance", "0"]) == 1
+    assert capsys.readouterr().out == ""
+    assert main(["search", "a", "a", "--limit", "0"]) == 1
+    assert capsys.readouterr().out == ""
+
+
 def test_cli_runs_as_script_and_module():
     cli = Path(__file__).resolve().parents[1] / "src" / "pyragy" / "cli.py"
     direct = subprocess.run(

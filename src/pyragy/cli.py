@@ -12,6 +12,7 @@ Examples::
 from __future__ import annotations
 
 import argparse
+import math
 import sys
 
 # Allow running this file directly (``python src/pyragy/cli.py``) and
@@ -57,6 +58,30 @@ def _resolve_script(name: str | None) -> ScriptCode | None:
             f"unknown script: {name!r} (use latin/cyrillic/arabic)"
         )
     return _SCRIPT_ALIASES[key]
+
+
+def _non_negative_int(value: str) -> int:
+    try:
+        number = int(value)
+    except ValueError:
+        raise argparse.ArgumentTypeError(
+            f"invalid int value: {value!r}"
+        ) from None
+    if number < 0:
+        raise argparse.ArgumentTypeError("must be non-negative")
+    return number
+
+
+def _score(value: str) -> float:
+    try:
+        score = float(value)
+    except ValueError:
+        raise argparse.ArgumentTypeError(
+            f"invalid float value: {value!r}"
+        ) from None
+    if not math.isfinite(score) or not 0.0 <= score <= 1.0:
+        raise argparse.ArgumentTypeError("must be between 0 and 1")
+    return score
 
 
 def _read_text(values: list[str]) -> str:
@@ -144,9 +169,11 @@ def build_parser() -> argparse.ArgumentParser:
     p_search.add_argument(
         "candidates", nargs="*", help="candidates (or one per line on stdin)"
     )
-    p_search.add_argument("--limit", type=int, default=10)
-    p_search.add_argument("--max-distance", type=int, default=None)
-    p_search.add_argument("--min-score", type=float, default=0.0)
+    p_search.add_argument("--limit", type=_non_negative_int, default=10)
+    p_search.add_argument(
+        "--max-distance", type=_non_negative_int, default=None
+    )
+    p_search.add_argument("--min-score", type=_score, default=0.0)
     p_search.set_defaults(func=_cmd_search)
 
     return parser
