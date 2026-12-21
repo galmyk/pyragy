@@ -171,6 +171,27 @@ ruff format --check src tests
 mypy
 ```
 
+### Releasing
+
+To publish a release, bump `__version__` in `src/pyragy/__init__.py`
+and push a matching annotated tag whose body lists the changes, for
+example:
+
+```bash
+git tag -a v0.2.0 -m "pyragy 0.2.0
+
+Added:
+- Cross-script folding
+- NFC normalization before transliteration
+
+Changed:
+- Optimized damerau_levenshtein memory usage"
+git push origin v0.2.0
+```
+
+The tag-triggered workflow builds the distributions, checks them with
+`twine check`, and publishes to PyPI via trusted publishing.
+
 ## Roadmap
 
 The current engine is a deterministic rule + exception system — fast,
