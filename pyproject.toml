@@ -9,7 +9,7 @@ description = "Turkmen writing-system conversion (Latin/Cyrillic/Arabic) and cro
 readme = "README.md"
 requires-python = ">=3.11"
 license = "GPL-3.0-or-later"
-license-files = ["LICENSE"]
+license-files = ["LICENSE.md"]
 authors = [{ name = "pyragy contributors" }]
 keywords = ["turkmen", "transliteration", "cyrillic", "latin", "fuzzy-search", "nlp"]
 classifiers = [
