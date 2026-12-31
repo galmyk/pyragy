@@ -8,3 +8,6 @@ dist/
 .ruff_cache/
 .coverage
 htmlcov/
+# Web showcase build artifacts
+site/dist/
+site/wheel.json
