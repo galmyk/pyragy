@@ -43,6 +43,32 @@ Requires Python 3.11+ and has no runtime dependencies. To install the
 CLI and library in an isolated environment, use `pipx install pyragy`
 for the command line tool or `uv add pyragy` for a uv-managed project.
 
+## Web showcase
+
+A single-page live demo lives in [`site/`](site/). It runs the real
+`pyragy` wheel in the browser through Pyodide, so transliteration,
+script detection, folding, and cross-script fuzzy search all work
+without a backend.
+
+To preview it locally:
+
+```bash
+./scripts/stage_site.sh
+python3 -m http.server 8000 --directory site
+# open http://localhost:8000/
+```
+
+The staging script builds the wheel, copies it into `site/dist/`, and
+writes `site/wheel.json` so the page loads the local build instead of
+PyPI. Those generated files are git-ignored.
+
+The `GitHub Pages` workflow (`.github/workflows/pages.yml`) builds and
+publishes the showcase on every push to `main` (and can be run manually
+from the Actions tab).
+
+The site is then served at `https://<user>.github.io/pyragy/` (for this
+repository, `https://galmyk.github.io/pyragy/`).
+
 ## Why this is harder than `iconv`
 
 `iconv` does a fixed byte-for-byte transliteration and does it well —
