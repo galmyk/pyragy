@@ -1,0 +1,382 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>pyragy — Turkmen transliteration &amp; cross-script search</title>
+  <meta name="description" content="A zero-dependency Python library for Turkmen writing-system conversion between Latin, Cyrillic and Perso-Arabic, plus cross-script fuzzy search. Try it live in your browser.">
+  <meta name="theme-color" content="#090f1c">
+  <meta property="og:title" content="pyragy — Three scripts, one language">
+  <meta property="og:description" content="Turkmen transliteration and cross-script fuzzy search. Zero dependencies, pure Python.">
+  <meta property="og:type" content="website">
+  <meta property="og:image" content="assets/pyragy.png">
+  <meta property="og:image:alt" content="Illustration of Magtymguly Pyragy writing in a book surrounded by Latin, Arabic and Cyrillic letters">
+  <link rel="icon" href="assets/pyragy.svg" type="image/svg+xml">
+  <link rel="icon" href="assets/pyragy.png" type="image/png">
+  <link rel="apple-touch-icon" href="assets/pyragy.png">
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+  <link rel="stylesheet" href="styles.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#demo">Skip to live demo</a>
+
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="brand" href="#top" aria-label="pyragy home">
+        <img class="brand-logo" src="assets/pyragy.svg" alt="" width="34" height="38">
+        <span>pyragy</span>
+      </a>
+      <nav class="site-nav" aria-label="Primary">
+        <a href="#demo">Demo</a>
+        <a href="#why">Why</a>
+        <a href="#how">How it works</a>
+        <a href="#accuracy">Accuracy</a>
+      </nav>
+      <div class="header-links">
+        <a class="icon-link" href="https://github.com/galmyk/pyragy" rel="noopener">GitHub</a>
+        <a class="button small" href="https://pypi.org/project/pyragy/" rel="noopener">PyPI</a>
+      </div>
+    </div>
+  </header>
+
+  <main id="top">
+    <section class="hero">
+      <div class="wrap hero-grid">
+        <div class="hero-copy">
+          <p class="eyebrow">Zero-dependency Python · Turkmen NLP</p>
+          <h1>Three scripts.<br><em>One language.</em></h1>
+          <p class="lede">
+            <strong>pyragy</strong> converts Turkmen between the Latin, Cyrillic and
+            Perso-Arabic writing systems — and searches across all of them,
+            forgiving missing diacritics and swapped letters.
+          </p>
+          <div class="hero-actions">
+            <a class="button primary" href="#demo">Try it live</a>
+            <a class="button ghost" href="https://github.com/galmyk/pyragy" rel="noopener">Read the source</a>
+          </div>
+          <p class="hero-note">
+            The demo runs the real Python package in your browser via Pyodide.
+            Nothing you type leaves this page.
+          </p>
+        </div>
+
+        <div class="script-stack" aria-label="The word Salam written in three Turkmen scripts">
+          <div class="script-card latn">
+            <span class="script-label">Latin</span>
+            <strong class="script-word">Salam</strong>
+            <span class="script-code">latn</span>
+          </div>
+          <div class="script-card cyrl">
+            <span class="script-label">Cyrillic</span>
+            <strong class="script-word">Салам</strong>
+            <span class="script-code">cyrl</span>
+          </div>
+          <div class="script-card arab">
+            <span class="script-label">Perso-Arabic</span>
+            <strong class="script-word" lang="ar" dir="rtl">سالام</strong>
+            <span class="script-code">arab</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="demo" class="section demo" aria-labelledby="demo-title">
+      <div class="wrap">
+        <div class="section-heading">
+          <p class="eyebrow">Live demo</p>
+          <h2 id="demo-title">Convert &amp; search in the browser</h2>
+          <p>
+            Both panels call the genuine <code>pyragy</code> library compiled for
+            WebAssembly. The first load downloads the Python runtime; afterwards it
+            is cached by your browser.
+          </p>
+        </div>
+
+        <div class="runtime" id="runtime" data-state="loading" role="status" aria-live="polite">
+          <span class="runtime-dot" aria-hidden="true"></span>
+          <span class="runtime-text" id="runtime-text">Starting Python runtime…</span>
+          <span class="runtime-detail" id="runtime-detail"></span>
+        </div>
+
+        <div class="demo-grid" id="demo-grid" aria-busy="true">
+          <article class="panel converter-panel">
+            <header class="panel-head">
+              <div>
+                <p class="panel-kicker">Transliterate</p>
+                <h3>Convert between scripts</h3>
+              </div>
+              <span class="panel-tag">convert()</span>
+            </header>
+
+            <div class="field">
+              <label for="convert-input">Text</label>
+              <textarea id="convert-input" rows="3" spellcheck="false" autocomplete="off" placeholder="Type Turkmen text…">Салам</textarea>
+            </div>
+
+            <div class="field-row">
+              <div class="field">
+                <label for="source-select">From</label>
+                <select id="source-select">
+                  <option value="">Auto-detect</option>
+                  <option value="latn">Latin</option>
+                  <option value="cyrl">Cyrillic</option>
+                  <option value="arab">Perso-Arabic</option>
+                </select>
+              </div>
+
+              <fieldset class="segmented">
+                <legend>To</legend>
+                <div class="segmented-options">
+                  <label><input type="radio" name="target" value="latn" checked><span>Latin</span></label>
+                  <label><input type="radio" name="target" value="cyrl"><span>Cyrillic</span></label>
+                  <label><input type="radio" name="target" value="arab"><span>Arabic</span></label>
+                </div>
+              </fieldset>
+            </div>
+            <p class="field-hint">
+              Auto-detect uses the dominant script — choose a source explicitly
+              for mixed-script text.
+            </p>
+
+            <div class="output-block">
+              <div class="output-head">
+                <span>Result</span>
+                <button type="button" class="copy-button" id="copy-button">Copy</button>
+              </div>
+              <output id="convert-output" class="convert-output" aria-live="polite">…</output>
+              <dl class="output-meta">
+                <div><dt>Detected</dt><dd id="detected-label">—</dd></div>
+                <div><dt>fold() key</dt><dd id="fold-label">—</dd></div>
+              </dl>
+            </div>
+
+            <div class="examples" aria-label="Example inputs">
+              <span class="examples-label">Try:</span>
+              <button type="button" class="chip" data-example="Түркменистан">Түркменистан</button>
+              <button type="button" class="chip" data-example="Aşgabat şäheri">Aşgabat şäheri</button>
+              <button type="button" class="chip" data-example="Magtymguly Pyragy">Magtymguly Pyragy</button>
+              <button type="button" class="chip" data-example="سالام">سالام</button>
+            </div>
+          </article>
+
+          <article class="panel search-panel">
+            <header class="panel-head">
+              <div>
+                <p class="panel-kicker">Cross-script fuzzy search</p>
+                <h3>Find a word in any script</h3>
+              </div>
+              <span class="panel-tag">search()</span>
+            </header>
+
+            <div class="field">
+              <label for="search-query">Query</label>
+              <input id="search-query" type="text" value="ashgabat" spellcheck="false" autocomplete="off" placeholder="e.g. ashgabat">
+            </div>
+
+            <div class="field">
+              <label for="search-candidates">Candidates <span class="label-hint">one per line, or comma-separated</span></label>
+              <textarea id="search-candidates" rows="5" spellcheck="false" autocomplete="off">Ашгабат
+Мары
+Balkan
+Türkmenabat
+Daşoguz
+Aşgabat
+Mary</textarea>
+            </div>
+
+            <div class="search-meta">
+              <span id="search-summary" aria-live="polite">—</span>
+              <button type="button" class="chip" data-query="ashgabat">Reset query</button>
+            </div>
+
+            <ol id="search-results" class="results" aria-live="polite"></ol>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section id="why" class="section" aria-labelledby="why-title">
+      <div class="wrap">
+        <div class="section-heading">
+          <p class="eyebrow">Why pyragy</p>
+          <h2 id="why-title">Built for the way Turkmen is actually written</h2>
+          <p>
+            The language lives in several scripts across several countries. A fixed
+            byte-for-byte table is not enough — the rules need to understand
+            context, casing and the inevitable typos.
+          </p>
+        </div>
+
+        <div class="feature-grid">
+          <article class="feature">
+            <span class="feature-num">01</span>
+            <h3>Longest-match rules with case restoration</h3>
+            <p>
+              Multi-letter iotated vowels such as <code>ýa</code> map to a single
+              Cyrillic letter, and <code>ЯШЫЛ</code> becomes <code>ÝAŞYL</code>.
+              An exception dictionary handles loanwords and whole phrases.
+            </p>
+          </article>
+          <article class="feature">
+            <span class="feature-num">02</span>
+            <h3>Search that ignores the script</h3>
+            <p>
+              Query <code>ashgabat</code> and find <code>Ашгабат</code>. Both sides
+              are folded to a canonical phonetic key, then ranked with
+              Damerau–Levenshtein distance so a missing <code>ä</code> or a swapped
+              pair of letters still matches.
+            </p>
+          </article>
+          <article class="feature">
+            <span class="feature-num">03</span>
+            <h3>Zero runtime dependencies</h3>
+            <p>
+              A small, pure-Python package for Python 3.11+. Use it as a library,
+              from the <code>pyragy</code> command line, or via
+              <code>python -m pyragy</code>.
+            </p>
+          </article>
+          <article class="feature">
+            <span class="feature-num">04</span>
+            <h3>Linguistics you can audit</h3>
+            <p>
+              Every alphabet mapping and exception lives in
+              <code>src/pyragy/tables.py</code>. A Turkmen speaker can correct one
+              line without reading the engine.
+            </p>
+          </article>
+          <article class="feature">
+            <span class="feature-num">05</span>
+            <h3>Weighted indexes for real corpora</h3>
+            <p>
+              <code>SearchIndex</code> pre-folds a fixed word list once and accepts
+              frequency weights, so common words win ties and repeated lookups stay
+              fast.
+            </p>
+          </article>
+          <article class="feature">
+            <span class="feature-num">06</span>
+            <h3>Honest guarantees</h3>
+            <p>
+              Native Latin and Cyrillic text round-trips cleanly, with documented
+              exceptions. Perso-Arabic is explicitly marked experimental and left
+              open for native-speaker review.
+            </p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section id="how" class="section split-section" aria-labelledby="how-title">
+      <div class="wrap split-grid">
+        <div class="split-copy">
+          <p class="eyebrow">Under the hood</p>
+          <h2 id="how-title">Small, explainable, composable</h2>
+          <p>
+            Transliteration is an ordered set of rules applied by a trie-based
+            longest-match scanner, with an optional token- and phrase-level
+            exception dictionary. Latin is the pivot script, so every pair of
+            scripts has a well-defined route.
+          </p>
+          <ol class="steps">
+            <li>
+              <strong>Fold.</strong> Transliterate to Latin, lowercase, and strip
+              Turkmen diacritics: <code>Şäher</code> and <code>шәхер</code> both
+              become <code>saher</code>.
+            </li>
+            <li>
+              <strong>Rank.</strong> Measure Damerau–Levenshtein distance on the
+              folded keys, with optional frequency weights to break ties.
+            </li>
+            <li>
+              <strong>Return.</strong> Hits come back as the original candidates,
+              with a similarity score and an edit distance.
+            </li>
+          </ol>
+        </div>
+
+        <div class="code-card">
+          <div class="code-bar">
+            <span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+            <span>python</span>
+          </div>
+          <pre><code><span class="tok-k">import</span> pyragy
+
+pyragy.detect_script(<span class="tok-s">"Салам"</span>)
+<span class="tok-c"># 'cyrl'</span>
+
+pyragy.to_latin(<span class="tok-s">"Түркменистан"</span>)
+<span class="tok-c"># 'Türkmenistan'</span>
+
+pyragy.to_cyrillic(<span class="tok-s">"Aşgabat şäheri"</span>)
+<span class="tok-c"># 'Ашгабат шәхери'</span>
+
+pyragy.search(<span class="tok-s">"ashgabat"</span>, [<span class="tok-s">"Ашгабат"</span>, <span class="tok-s">"Мары"</span>])
+<span class="tok-c"># [Match(candidate='Ашгабат', score=0.875, distance=1), …]</span>
+
+pyragy.fold(<span class="tok-s">"Şäher"</span>)
+<span class="tok-c"># 'saher'</span></code></pre>
+        </div>
+      </div>
+    </section>
+
+    <section id="accuracy" class="section accuracy-section" aria-labelledby="accuracy-title">
+      <div class="wrap">
+        <div class="section-heading">
+          <p class="eyebrow">Accuracy &amp; guarantees</p>
+          <h2 id="accuracy-title">Honest about the edges</h2>
+        </div>
+        <div class="accuracy-grid">
+          <article class="accuracy-card">
+            <h3>Round-trip clean</h3>
+            <p>
+              Latin → Cyrillic → Latin is loss-less for native orthography except
+              the documented <code>ýe</code>/<code>е</code> ambiguity. Cyrillic →
+              Latin → Cyrillic is loss-less except for Russian-loanword letters
+              (<code>ц щ ъ ь э</code>) and non-native <code>й</code> + vowel
+              sequences.
+            </p>
+          </article>
+          <article class="accuracy-card warn">
+            <h3>Perso-Arabic is experimental</h3>
+            <p>
+              Turkmen Arabic omits and encodes vowels in ways no static table fully
+              captures. Input is normalized before lookup (harakat and tatweel
+              stripped, common letter variants unified), but the mapping is a
+              starting point for native-speaker review, not an authority.
+            </p>
+          </article>
+          <article class="accuracy-card">
+            <h3>Easy to correct</h3>
+            <p>
+              Found a loanword or historical spelling that should behave
+              differently? Add one line to the exception dictionary in
+              <code>tables.py</code>. The test suite includes Hypothesis property
+              tests and README doctests to guard the round-trip guarantees.
+            </p>
+          </article>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <div class="footer-brand">
+        <span class="brand"><img class="brand-logo" src="assets/pyragy.svg" alt="" width="34" height="38"><span>pyragy</span></span>
+        <p>Named after the 18th-century poet Magtymguly Pyragy.</p>
+      </div>
+      <div class="footer-links">
+        <a href="https://github.com/galmyk/pyragy" rel="noopener">GitHub</a>
+        <a href="https://pypi.org/project/pyragy/" rel="noopener">PyPI</a>
+        <a href="https://github.com/galmyk/pyragy/blob/main/LICENSE" rel="noopener">GPL-3.0-or-later</a>
+      </div>
+    </div>
+    <div class="wrap footer-note">
+      <span>Runs in-browser with <a href="https://pyodide.org" rel="noopener">Pyodide</a>.</span>
+      <span>Source is free software under the GNU GPL v3 or later.</span>
+    </div>
+  </footer>
+</body>
+</html>
